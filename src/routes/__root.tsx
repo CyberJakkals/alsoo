@@ -7,6 +7,8 @@ import {
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { Wordmark } from '@/components/Wordmark'
+import { CartDrawer } from '@/components/CartDrawer'
+import { CartProvider } from '@/lib/cart'
 import { seo } from '@/lib/seo'
 import { site } from '@/config/site'
 import '../styles.css'
@@ -54,9 +56,12 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         >
           Skip to content
         </a>
-        <Header />
-        <main id="main">{children}</main>
-        <Footer />
+        <CartProvider>
+          <Header />
+          <main id="main">{children}</main>
+          <Footer />
+          <CartDrawer />
+        </CartProvider>
         <div className="grain" aria-hidden="true" />
         <Scripts />
       </body>
@@ -83,7 +88,7 @@ function DeadEnd({
         <Link to="/" className="btn">
           Back to the front
         </Link>
-        <Link to="/shop" className="btn btn-ghost">
+        <Link to="/shop" search={{ format: 'premixed' }} className="btn btn-ghost">
           See the range
         </Link>
       </div>

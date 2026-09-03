@@ -9,7 +9,7 @@ import { FormatToggle } from '@/components/FormatToggle'
 import { ProductCard } from '@/components/ProductCard'
 import { NewsletterForm } from '@/components/NewsletterForm'
 import { ContactForm } from '@/components/ContactForm'
-import { PreLaunchNote } from '@/components/ShopCta'
+import { ShippingNote } from '@/components/AddToBag'
 import { img, imgSet } from '@/lib/image'
 import { seo } from '@/lib/seo'
 import { site } from '@/config/site'
@@ -147,7 +147,7 @@ function Home() {
 
           <Reveal className="mb-10 flex flex-col items-center gap-4">
             <FormatToggle value={format} onChange={setFormat} />
-            <PreLaunchNote className="max-w-md text-center" />
+            <ShippingNote className="max-w-md text-center" />
           </Reveal>
 
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5">
@@ -159,7 +159,11 @@ function Home() {
           </div>
 
           <Reveal className="mt-10 flex flex-wrap justify-center gap-3" delay={180}>
-            <Link to="/shop" className="btn btn-ghost">
+            <Link
+              to="/shop"
+              search={{ format }}
+              className="btn btn-ghost"
+            >
               See everything, including bundles
               <ArrowRight size={15} strokeWidth={2.2} aria-hidden="true" />
             </Link>
@@ -346,20 +350,20 @@ function Home() {
       <section id="launch-list" className="scroll-mt-24 bg-ink py-16 text-cream lg:py-20">
         <div className="shell grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
           <Reveal>
-            <p className="u-label mb-4 text-cream/55">Almost pouring</p>
+            <p className="u-label mb-4 text-cream/55">Stay in the loop</p>
             <h2 className="u-display u-d2 text-cream">
-              Be first in the queue.
+              First to know, first to try.
             </h2>
             <p className="mt-4 max-w-md leading-relaxed text-cream/70">
-              Our online store is being built now. Leave your email and we will
-              send you exactly one message the day you can order — plus early
-              access to the first production run.
+              New flavours, new functions and the occasional early-access drop.
+              Leave your email and we will only use it when there is something
+              genuinely worth telling you.
             </p>
           </Reveal>
           <Reveal delay={140}>
             <NewsletterForm variant="panel" source="home-launch-band" />
             <p className="mt-4 text-xs text-cream/45">
-              One email at launch. Unsubscribe in a click. We never share your
+              No weekly newsletter. Unsubscribe in a click. We never share your
               address.
             </p>
           </Reveal>

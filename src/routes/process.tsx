@@ -39,7 +39,7 @@ const stages = [
   {
     number: '05',
     title: 'It goes into a flask worth keeping',
-    body: 'Glass, not plastic. An aluminium screw lid that seals well enough to shake hard. A paper label and band that peel off for recycling. The flask itself is yours to keep and reuse.',
+    body: 'Food-grade plastic, light enough to carry all day and recyclable when you are done. An aluminium screw lid that seals well enough to shake hard. A paper label and band that peel off for recycling. The flask itself is yours to keep and reuse.',
   },
 ]
 
@@ -121,7 +121,7 @@ function Process() {
             <Link to="/formats" className="btn">
               Compare the formats
             </Link>
-            <Link to="/shop" className="btn btn-ghost">
+            <Link to="/shop" search={{ format: 'premixed' }} className="btn btn-ghost">
               Shop the range
             </Link>
           </div>
@@ -146,7 +146,7 @@ function Process() {
             <img
               src={img('/images/range/collagen-premixed-trio.webp', { width: 1100 })}
               srcSet={imgSet('/images/range/collagen-premixed-trio.webp', { width: 1100 })}
-              alt="Three ALSOO flasks showing the glass body, aluminium lid and paper label"
+              alt="Three ALSOO flasks showing the plastic body, aluminium lid and paper label"
               loading="lazy"
               decoding="async"
               className="packshot aspect-[4/3] w-full object-cover"
@@ -157,13 +157,13 @@ function Process() {
             <p className="u-label mb-4 text-ink-faint">The flask</p>
             <h2 className="u-display u-d2">Designed to be kept.</h2>
             <p className="u-lede mt-5">
-              Single-use packaging that looks this good is a waste. The glass
-              flask and aluminium lid are made to be washed and reused — for
-              water, a smoothie, salad dressing, whatever you like.
+              Single-use packaging that looks this good is a waste. The
+              plastic flask and aluminium lid are made to be washed and reused —
+              for water, a smoothie, salad dressing, whatever you like.
             </p>
             <ul className="mt-7 space-y-3">
               {[
-                'Glass body — no plastic taste, endlessly recyclable',
+                'Light, food-grade plastic body — shatterproof and recyclable',
                 'Aluminium screw lid that seals for hard shaking',
                 'Paper label and neck band that peel off cleanly',
                 '350 ml, which is a standard café serving',

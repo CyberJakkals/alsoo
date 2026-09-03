@@ -1,11 +1,13 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowUpRight } from 'lucide-react'
 import { img, imgSet } from '@/lib/image'
+import { formatZar } from '@/lib/money'
 import {
   flavours,
   getFormat,
   getFunction,
   packshot,
+  unitPrice,
   type Product,
 } from '@/data/products'
 
@@ -57,8 +59,12 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
           {flavours.map((flavour) => flavour.shortName).join(' · ')}
         </p>
 
+        <p className="u-label mt-3 text-ink-faint">{fn.claim}</p>
+
         <div className="mt-auto flex items-end justify-between gap-3 pt-6">
-          <span className="u-label text-ink-faint">{fn.claim}</span>
+          <span className="u-display text-[1.0625rem] leading-none">
+            {formatZar(unitPrice(fn.id, format.id))}
+          </span>
           <span className="u-label-tight flex items-center gap-1.5 text-ink">
             View
             <ArrowUpRight

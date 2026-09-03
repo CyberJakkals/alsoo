@@ -44,8 +44,8 @@ export function NewsletterForm({
         role="status"
       >
         <Check size={18} strokeWidth={2} className="mt-0.5 shrink-0" aria-hidden="true" />
-        You are on the list. We will send one email when the flasks are ready — no
-        drip campaign, promise.
+        You are on the list. We will only email when there is something worth
+        saying — no drip campaign, promise.
       </p>
     )
   }

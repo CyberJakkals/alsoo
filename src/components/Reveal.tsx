@@ -27,7 +27,9 @@ export function Reveal({
 
   return (
     <Tag
-      ref={ref}
+      // `as` makes the ref type an intersection of every element it could be,
+      // which nothing can satisfy. The runtime ref is correct either way.
+      ref={ref as React.RefObject<never>}
       id={id}
       aria-label={ariaLabel}
       data-shown={shown}

@@ -1,9 +1,9 @@
 # ALSOO.™
 
-Brand and catalogue website for **ALSOO.™** — functional iced coffee, made for
-real life.
+Brand and shop website for **ALSOO.™** — functional iced coffee, made for real
+life.
 
-Café-style iced coffee in a portable glass flask, in two formats: a
+Café-style iced coffee in a portable plastic flask, in two formats: a
 **Pre-Mixed Frozen** flask you defrost, shake and drink, and a **Powder
 Add-Water** flask that contains everything including the milk powder, so you
 just add cold water and shake. The range pairs coffee with collagen, whey,
@@ -12,23 +12,28 @@ and Mocha Latte.
 
 ## What's in here
 
-A ten-page site built around the supplied brand photography:
+A twelve-page site built around the supplied brand photography:
 
 - **Home** — hero, the two formats, a preview of the range, what's inside, the
   three-step "choose your function / flavour / format" band, hospitality, the
-  launch list and a contact form
+  mailing list and a contact form
 - **Shop** — the full 30-SKU catalogue with a format toggle, function filters
-  and four bundles
+  and five bundles, all buyable
 - **Product pages** — one per function-and-format pairing, with a flavour
-  switcher
+  switcher and an add-to-bag button per flavour
+- **Checkout** — bag, delivery address, and payment via Payfast
+- **Order confirmation** — polls the order until Payfast confirms it
 - **Our Formats**, **Ingredients**, **Process** — the story pages
 - **Hospitality & Events** — the trade offer, with its own enquiry form
 - **FAQs** — grouped, with structured data for search engines
 - **Contact** and **Policies** — shipping and returns, privacy, terms
 
-No prices and no checkout: selling runs through an Ecwid store, and the site is
-wired to link to or embed it with a one-line config change. Until then it runs
-in pre-launch mode and collects launch-list signups.
+Selling happens here, on this site. Card details never do: Payfast is off-site,
+so the customer pays on Payfast's own page and comes back. Orders live in a
+Netlify Database (Postgres, via Drizzle) and are only marked paid by a verified
+server-to-server notification, never by the browser's redirect. A paid order is
+then pushed to **Bob Go**, so it turns up under Orders in the Bob Go portal with
+the delivery address already on it, ready to be fulfilled by hand.
 
 ## Tech
 
@@ -38,9 +43,16 @@ in pre-launch mode and collects launch-list signups.
 - [Tailwind CSS 4](https://tailwindcss.com)
 - [lucide-react](https://lucide.dev) for icons
 - TypeScript, strict mode
-- Netlify — hosting, [Forms](https://docs.netlify.com/forms/setup/) for the
-  three forms and the [Image CDN](https://docs.netlify.com/image-cdn/overview/)
-  for on-the-fly resizing
+- [Drizzle ORM](https://orm.drizzle.team) on
+  [Netlify Database](https://docs.netlify.com/build/data-and-storage/netlify-db/)
+  (managed Postgres) for orders
+- [Payfast](https://developers.payfast.co.za) for payments
+- [Bob Go](https://www.bobgo.co.za) for shipping and fulfilment
+- Netlify — hosting, [Functions](https://docs.netlify.com/build/functions/overview/)
+  for the shop API, [Forms](https://docs.netlify.com/forms/setup/) for the
+  three enquiry forms and the
+  [Image CDN](https://docs.netlify.com/image-cdn/overview/) for on-the-fly
+  resizing
 
 ## Running locally
 
@@ -53,8 +65,9 @@ npm run dev
 
 The site runs at http://localhost:3000.
 
-To exercise the Netlify features — form submissions and the Image CDN — run it
-through the Netlify CLI instead, which emulates them locally:
+To exercise the Netlify features — the shop API, the order database, form
+submissions and the Image CDN — run it through the Netlify CLI instead, which
+emulates them locally:
 
 ```bash
 netlify dev
@@ -72,9 +85,9 @@ Most content edits do not need you to touch a component:
 
 | To change | Edit |
 |-----------|------|
-| Brand name, email, city, social links | `src/config/site.ts` |
-| Connect the Ecwid store | `src/config/site.ts` → `store` |
-| The range, bundles, accent colours | `src/data/products.ts` |
+| Brand name, email, city | `src/config/site.ts` |
+| The delivery fee | `src/config/site.ts` → `commerce.shipping` |
+| Prices, the range, bundles, accent colours | `src/data/products.ts` |
 | FAQs | `src/data/faqs.ts` |
 | Shipping, privacy, terms | `src/data/policies.ts` |
 | Colours, type scale, buttons | `src/styles.css` |
@@ -89,20 +102,68 @@ submissions.
 
 See [AGENTS.md](./AGENTS.md) for architecture notes and conventions.
 
-## Connecting the store
+## Payments
 
-When the Ecwid store is ready, open `src/config/site.ts`:
+Payfast is the only gateway. Its credentials are read from environment
+variables at request time, and if they are missing the checkout says so plainly
+instead of dead-ending at the gateway — a missing variable degrades the site
+rather than breaking it.
 
-```ts
-export const store = {
-  enabled: true,                      // turns on shop buttons site-wide
-  url: 'https://store.alsoo.co.za',   // your public storefront
-  ecwidStoreId: '',                   // optional: embeds the catalogue in /shop
-}
+| Variable | |
+|----------|--|
+| `PAYFAST_MERCHANT_ID` | required |
+| `PAYFAST_MERCHANT_KEY` | required |
+| `PAYFAST_PASSPHRASE` | required — the salt passphrase from the Payfast dashboard |
+| `PAYFAST_SANDBOX` | optional — `true` to point at Payfast's sandbox |
+
+Set them under *Project configuration → Environment variables* in Netlify.
+Nothing needs redeploying — the functions read them per request.
+
+Then point the Payfast ITN URL at this site, under *Settings → Integration* in
+the Payfast dashboard:
+
+```
+https://alsoo.co.za/api/payments/payfast/notify
 ```
 
-Setting `enabled` and `url` points every shop button at Ecwid. Additionally
-setting `ecwidStoreId` renders the live Ecwid catalogue inside `/shop`.
+Prices are edited in `src/data/products.ts`, in cents, and are re-read
+server-side for every order. The browser only ever sends SKU codes and
+quantities, so a tampered bag cannot change what someone is charged.
+
+## Fulfilment
+
+Orders are shipped by hand from the [Bob Go](https://www.bobgo.co.za) portal.
+The site does not book couriers or quote live rates — delivery is the flat fee
+in `src/config/site.ts`. What it does do is put the order in front of you: once
+Payfast confirms payment, the order is created in Bob Go with the customer,
+their address and the line items already filled in, so fulfilling it is picking
+a courier and printing a label.
+
+| Variable | |
+|----------|--|
+| `BOBGO_API_KEY` | required — *Settings → API keys* in the Bob Go portal |
+| `BOBGO_CHANNEL_IDENTIFIER` | optional — defaults to `https://alsoo.co.za` |
+| `BOBGO_SANDBOX` | optional — `true` to point at Bob Go's sandbox |
+
+Without a key the push is skipped with a warning and **the payment still
+completes**. Fulfilment never gets to fail a sale. If a push does fail, the
+reason is written to `orders.bobgo_error` and a scheduled function
+(`netlify/functions/bobgo-sync.mts`, every 15 minutes) retries every paid order
+that has not reached Bob Go yet.
+
+Suburb is a required field at checkout because Bob Go takes it as `local_area`,
+and South African couriers rate and route on it.
+
+## Orders
+
+The `orders`, `order_items` and `payment_events` tables are defined in
+`db/schema.ts`. After changing the schema:
+
+```bash
+npx drizzle-kit generate --name what_changed
+```
+
+That writes to `netlify/database/migrations/`, which Netlify applies on deploy.
 
 ## Form submissions
 

@@ -157,7 +157,7 @@ function Formats() {
           </Reveal>
 
           <Reveal className="mt-10 flex flex-wrap gap-3" delay={140}>
-            <Link to="/shop" className="btn">
+            <Link to="/shop" search={{ format: 'premixed' }} className="btn">
               See the whole range
             </Link>
             <Link to="/faqs" className="btn btn-ghost">

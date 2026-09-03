@@ -25,9 +25,10 @@ export const policies: Record<string, Policy> = {
       'Plain terms, no small print games. If something arrives wrong, we sort it out.',
     sections: [
       {
-        heading: 'Where we deliver',
+        heading: 'Where we deliver, and what it costs',
         body: [
-          'We deliver across South Africa. Delivery costs and timing are calculated at checkout in our online store, based on your address and which format you have ordered.',
+          'We deliver across South Africa. Delivery is a flat R120.00 per order, wherever you are and however much you order — one flask or twenty, the fee is the same. It is added at checkout and shown before you pay.',
+          'All product prices on this site include VAT.',
         ],
       },
       {
@@ -50,7 +51,7 @@ export const policies: Record<string, Policy> = {
         ],
         list: [
           'Frozen flasks that arrived thawed or leaking',
-          'Broken glass or a damaged lid',
+          'A cracked flask or a damaged lid',
           'The wrong function, flavour or format in the box',
           'Anything past its date on arrival',
         ],
@@ -95,7 +96,7 @@ export const policies: Record<string, Policy> = {
         body: ['Only what we need to do the job:'],
         list: [
           'Your name, email, delivery address and phone number when you place an order',
-          'Your email address if you join the launch list',
+          'Your email address if you join our mailing list',
           'Whatever you choose to write in a contact or hospitality enquiry',
           'Basic, aggregated traffic statistics — which pages get visited, on what kind of device',
         ],
@@ -110,19 +111,19 @@ export const policies: Record<string, Policy> = {
       {
         heading: 'Who else touches it',
         body: [
-          'A few service providers help us operate, and they only ever see what they need to: our e-commerce and payment provider processes your order and card details, our couriers get your delivery address, our email provider sends the emails, and our hosting provider stores form submissions. We never see or store your full card number.',
+          'A few service providers help us operate, and they only ever see what they need to: our payment gateway, Payfast, takes your payment and handles your card details on its own secure page; Bob Go, who we book couriers through, gets your name, contact details and delivery address so your parcel can be collected and delivered; our email provider sends the emails; and our hosting provider runs the site, the order database and the form submissions. Your card number is entered on Payfast\'s page, never on ours — we never see it and never store it.',
         ],
       },
       {
         heading: 'Cookies',
         body: [
-          'The site uses the small number of cookies needed to make shopping work — remembering your basket, keeping you logged in at checkout — plus anonymous analytics so we can tell which pages are useful. No advertising trackers.',
+          'Your bag and your delivery details are kept in your own browser\'s local storage, not on our servers, so they survive a trip to the payment gateway and back. You can clear them at any time by clearing site data. Beyond that the site uses only anonymous analytics so we can tell which pages are useful. No advertising trackers.',
         ],
       },
       {
         heading: 'How long we keep it',
         body: [
-          'Order records are kept for five years because tax law says so. Launch-list emails are kept until you unsubscribe. Enquiries are kept for two years, then deleted.',
+          'Order records are kept for five years because tax law says so. Mailing-list addresses are kept until you unsubscribe. Enquiries are kept for two years, then deleted.',
         ],
       },
       {
@@ -180,7 +181,7 @@ export const policies: Record<string, Policy> = {
       {
         heading: 'Orders and pricing',
         body: [
-          'Orders are placed through our online store, which handles pricing, stock and payment. Prices there include VAT unless stated otherwise. If a product is mispriced or out of stock after you order, we will contact you and either correct it with your agreement or refund you in full.',
+          'Orders are placed on this site and paid for through Payfast, who handle the card details — we never see or store them. Every price shown includes VAT, and delivery is a flat R120.00 per order, added at checkout before you pay. Your order is only accepted once we have confirmation of payment from the gateway. If a product turns out to be mispriced or out of stock after you have ordered, we will contact you and either correct it with your agreement or refund you in full.',
         ],
       },
       {

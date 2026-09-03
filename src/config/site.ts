@@ -1,9 +1,5 @@
 /**
- * Single source of truth for brand details, contact info and the online store.
- *
- * When the Ecwid store is live, fill in `store` below — every "Shop" button on
- * the site reads from here, so one edit switches the whole site from
- * pre-launch mode to selling mode. Nothing else needs to change.
+ * Single source of truth for brand details, contact info and shop settings.
  */
 
 export const site = {
@@ -15,34 +11,31 @@ export const site = {
   url: 'https://alsoo.co.za',
   email: 'hello@alsoo.co.za',
   city: 'Johannesburg, South Africa',
-  social: {
-    instagram: 'https://instagram.com/alsoo',
-    facebook: 'https://facebook.com/alsoo',
-  },
 } as const
 
-export const store = {
-  /**
-   * Flip to `true` once the Ecwid store is set up and `url` is filled in.
-   * While this is `false` the site runs in pre-launch mode: product pages
-   * invite people onto the launch list instead of linking to a checkout.
-   */
-  enabled: false,
-
-  /** Your public Ecwid storefront, e.g. 'https://store.alsoo.co.za' */
-  url: '',
+export const commerce = {
+  currency: 'ZAR',
+  currencyLabel: 'R',
 
   /**
-   * Ecwid store ID (the number in your Ecwid dashboard URL). Setting this
-   * renders the live Ecwid catalogue inside /shop instead of the built-in
-   * pre-launch catalogue. Leave blank to keep the built-in one.
+   * Flat-rate delivery anywhere in South Africa, in cents. One number, no
+   * zone tables: the courier rate is averaged into it deliberately so the
+   * total someone sees on the product page is the total they pay.
    */
-  ecwidStoreId: '',
+  shipping: 12000,
+
+  /** Nobody can order more than this many of one line, to blunt silly orders. */
+  maxLineQuantity: 24,
+
+  /**
+   * Shipped weight of one flask, in kilograms, used only to give Bob Go a
+   * usable parcel weight when an order is pushed for fulfilment. It is an
+   * estimate — 350 ml plus the flask — and the courier rate is booked by hand
+   * in the Bob Go portal anyway, so nudging it does not change what anyone is
+   * charged here. Bundles are this times their flask count.
+   */
+  flaskWeightKg: 0.45,
 } as const
 
-/** Deep link to a product in the Ecwid store, or `null` before launch. */
-export function storeLink(handle?: string): string | null {
-  if (!store.enabled || !store.url) return null
-  const base = store.url.replace(/\/$/, '')
-  return handle ? `${base}/#!/~/search/keyword=${encodeURIComponent(handle)}` : base
-}
+/** Everything on the site is priced in ZAR, inclusive of VAT. */
+export const VAT_RATE = 0.15
