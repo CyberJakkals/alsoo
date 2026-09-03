@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>ALSOO. form registry</title>
+    <meta name="robots" content="noindex, nofollow" />
+  </head>
+  <body>
+    <!--
+      This file exists only so Netlify's build bot can discover our forms.
+
+      Netlify registers forms by scanning the static HTML in the build output,
+      and it never sees the markup React renders at runtime. Every form in the
+      app is therefore mirrored here, field for field — if a field is missing
+      below, Netlify drops it from the submission.
+
+      The app also POSTs to this file's path (see src/lib/forms.ts). Posting to
+      "/" would be swallowed by the TanStack Start SSR handler before Netlify's
+      form middleware ever ran.
+    -->
+
+    <!-- src/components/ContactForm.tsx -->
+    <form name="contact" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input type="hidden" name="form-name" value="contact" />
+      <input name="bot-field" />
+      <input name="name" />
+      <input name="interest" />
+      <input type="email" name="email" />
+      <textarea name="message"></textarea>
+    </form>
+
+    <!-- src/components/HospitalityForm.tsx -->
+    <form name="hospitality" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input type="hidden" name="form-name" value="hospitality" />
+      <input name="bot-field" />
+      <input name="name" />
+      <input name="business" />
+      <input type="email" name="email" />
+      <input name="city" />
+      <input name="venue-type" />
+      <input name="volume" />
+      <textarea name="message"></textarea>
+    </form>
+
+    <!-- src/components/NewsletterForm.tsx -->
+    <form name="launch-list" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input type="hidden" name="form-name" value="launch-list" />
+      <input name="bot-field" />
+      <input type="email" name="email" />
+      <input name="source" />
+    </form>
+  </body>
+</html>
