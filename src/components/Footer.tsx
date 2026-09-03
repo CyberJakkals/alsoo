@@ -1,4 +1,4 @@
-import { Facebook, Instagram, Mail } from 'lucide-react'
+import { Mail } from 'lucide-react'
 import { NavLink } from './NavLink'
 import { Wordmark } from './Wordmark'
 import { NewsletterForm } from './NewsletterForm'
@@ -48,20 +48,6 @@ export function Footer() {
               Made for real life.
             </p>
             <div className="mt-6 flex gap-2">
-              <a
-                href={site.social.instagram}
-                aria-label="ALSOO on Instagram"
-                className="flex h-10 w-10 items-center justify-center border border-line bg-paper transition-colors hover:bg-ink hover:text-cream"
-              >
-                <Instagram size={17} strokeWidth={1.7} aria-hidden="true" />
-              </a>
-              <a
-                href={site.social.facebook}
-                aria-label="ALSOO on Facebook"
-                className="flex h-10 w-10 items-center justify-center border border-line bg-paper transition-colors hover:bg-ink hover:text-cream"
-              >
-                <Facebook size={17} strokeWidth={1.7} aria-hidden="true" />
-              </a>
               <a
                 href={`mailto:${site.email}`}
                 aria-label={`Email ${site.email}`}

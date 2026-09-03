@@ -3,11 +3,11 @@ import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Reveal } from '@/components/Reveal'
 import { FormatToggle } from '@/components/FormatToggle'
 import { ProductCard } from '@/components/ProductCard'
-import { PreLaunchNote, ShopCta } from '@/components/ShopCta'
-import { EcwidStore, hasEcwidStore } from '@/components/EcwidStore'
+import { AddToBag, ShippingNote } from '@/components/AddToBag'
 import { img, imgSet } from '@/lib/image'
 import { seo } from '@/lib/seo'
-import { store } from '@/config/site'
+import { formatZar } from '@/lib/money'
+import { commerce } from '@/config/site'
 import {
   bundles,
   getFormat,
@@ -61,9 +61,6 @@ function Shop() {
           </p>
         </div>
       </header>
-
-      {/* When the Ecwid catalogue is connected it takes over from here. */}
-      {hasEcwidStore ? <EcwidStore /> : null}
 
       <section className="section">
         <div className="shell">
@@ -146,7 +143,7 @@ function Shop() {
             </div>
           ) : null}
 
-          <PreLaunchNote className="mt-8 max-w-lg" />
+          <ShippingNote className="mt-8 max-w-lg" />
         </div>
       </section>
 
@@ -212,8 +209,11 @@ function Shop() {
                       </li>
                     ))}
                   </ul>
-                  <div className="mt-7 pt-1">
-                    <ShopCta handle={bundle.name} className="btn-sm" />
+                  <div className="mt-7 flex flex-wrap items-center gap-4 pt-1">
+                    <AddToBag sku={bundle.sku} className="btn-sm" reveal />
+                    <span className="u-display text-[1.0625rem] leading-none">
+                      {formatZar(bundle.price)}
+                    </span>
                   </div>
                 </div>
               </Reveal>
@@ -222,24 +222,23 @@ function Shop() {
         </div>
       </section>
 
-      {!store.enabled ? (
-        <section className="bg-ink py-14 text-cream lg:py-16">
-          <div className="shell flex flex-col items-start gap-6 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <h2 className="u-display u-d3 text-cream">
-                The store opens soon.
-              </h2>
-              <p className="mt-2.5 max-w-lg leading-relaxed text-cream/70">
-                Everything you see here is going into production. Join the launch
-                list and you will get one email the day ordering opens.
-              </p>
-            </div>
-            <Link to="/" hash="launch-list" className="btn btn-light shrink-0">
-              Join the launch list
-            </Link>
+      <section className="bg-ink py-14 text-cream lg:py-16">
+        <div className="shell flex flex-col items-start gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h2 className="u-display u-d3 text-cream">
+              One delivery fee, however much you order.
+            </h2>
+            <p className="mt-2.5 max-w-lg leading-relaxed text-cream/70">
+              {formatZar(commerce.shipping)} flat to any address in South
+              Africa. Prices include VAT. Fill the bag up — it costs the same to
+              get it to you.
+            </p>
           </div>
-        </section>
-      ) : null}
+          <Link to="/checkout" className="btn btn-light shrink-0">
+            Go to checkout
+          </Link>
+        </div>
+      </section>
     </>
   )
 }

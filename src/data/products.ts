@@ -6,8 +6,11 @@
  * format — e.g. Coffee + Collagen, Pre-Mixed Frozen — available in all three
  * flavours. That mirrors how the packaging is actually printed.
  *
- * Prices are deliberately absent: the range is sold through Ecwid, which owns
- * pricing and stock. See src/config/site.ts.
+ * Prices live here, in cents, as the single source of truth. The checkout
+ * endpoint re-reads them server-side for every order, so a tampered cart can
+ * never change what someone is charged. This module deliberately has no
+ * imports — it is loaded both by the React app (via the `@/` alias) and by the
+ * Netlify Functions in `netlify/`, which cannot resolve Vite aliases.
  */
 
 export type FormatId = 'premixed' | 'powder'
@@ -23,6 +26,8 @@ export interface Flavour {
   id: FlavourId
   name: string
   shortName: string
+  /** Three-letter segment of the printed SKU code, e.g. the ORI in PM-COL-ORI. */
+  code: string
   note: string
 }
 
@@ -30,6 +35,8 @@ export interface Format {
   id: FormatId
   name: string
   shortName: string
+  /** Leading segment of the printed SKU code: PM or PW. */
+  code: string
   steps: [string, string, string]
   summary: string
   detail: string
@@ -43,6 +50,10 @@ export interface ProductFunction {
   id: FunctionId
   name: string
   shortName: string
+  /** Middle segment of the printed SKU code, e.g. the COL in PM-COL-ORI. */
+  code: string
+  /** Retail price in cents, per format. Flavour never changes the price. */
+  price: Record<FormatId, number>
   accent: string
   /** Softened accent for large fills and card washes. */
   wash: string
@@ -64,18 +75,21 @@ export const flavours: Array<Flavour> = [
     id: 'original',
     name: 'Original Café Latte',
     shortName: 'Original',
+    code: 'ORI',
     note: 'Smooth espresso and milk. The one you order without thinking.',
   },
   {
     id: 'vanilla',
     name: 'Vanilla Latte',
     shortName: 'Vanilla',
+    code: 'VAN',
     note: 'Rounded and slightly sweet, with real vanilla warmth.',
   },
   {
     id: 'mocha',
     name: 'Mocha Latte',
     shortName: 'Mocha',
+    code: 'MOC',
     note: 'Cocoa meets coffee. The closest thing to a treat.',
   },
 ]
@@ -85,6 +99,7 @@ export const formats: Array<Format> = [
     id: 'premixed',
     name: 'Pre-Mixed Frozen',
     shortName: 'Pre-mixed',
+    code: 'PM',
     steps: ['Defrost', 'Shake', 'Enjoy'],
     summary: 'Made up, frozen solid, ready when you are.',
     detail:
@@ -98,6 +113,7 @@ export const formats: Array<Format> = [
     id: 'powder',
     name: 'Powder Add-Water',
     shortName: 'Powder',
+    code: 'PW',
     steps: ['Fill', 'Shake', 'Go'],
     summary: 'Everything already inside. Just add cold water.',
     detail:
@@ -114,6 +130,8 @@ export const productFunctions: Array<ProductFunction> = [
     id: 'collagen',
     name: 'Coffee + Collagen',
     shortName: 'Collagen',
+    code: 'COL',
+    price: { premixed: 4999, powder: 3999 },
     accent: '#C4866B',
     wash: '#F4E3D9',
     claim: '10 g collagen',
@@ -127,6 +145,8 @@ export const productFunctions: Array<ProductFunction> = [
     id: 'whey',
     name: 'Coffee + Whey',
     shortName: 'Whey',
+    code: 'WHY',
+    price: { premixed: 5499, powder: 4499 },
     accent: '#2B4257',
     wash: '#DDE4EA',
     claim: '20 g protein',
@@ -140,6 +160,8 @@ export const productFunctions: Array<ProductFunction> = [
     id: 'collagen-ii',
     name: 'Coffee + Collagen II',
     shortName: 'Collagen II',
+    code: 'CII',
+    price: { premixed: 5499, powder: 4499 },
     accent: '#4E7E7C',
     wash: '#DCE8E6',
     claim: 'Type II collagen',
@@ -153,6 +175,8 @@ export const productFunctions: Array<ProductFunction> = [
     id: 'plant-protein',
     name: 'Coffee + Plant Protein',
     shortName: 'Plant Protein',
+    code: 'PLT',
+    price: { premixed: 5499, powder: 4499 },
     accent: '#6E7639',
     wash: '#E4E6D4',
     claim: 'Dairy-free',
@@ -166,6 +190,8 @@ export const productFunctions: Array<ProductFunction> = [
     id: 'decaf',
     name: 'Decaf Iced Coffee',
     shortName: 'Decaf',
+    code: 'DEC',
+    price: { premixed: 4499, powder: 3499 },
     accent: '#8E82B6',
     wash: '#E6E2F0',
     claim: 'No caffeine',
@@ -224,8 +250,14 @@ export function productName(product: Product): string {
 
 export interface Bundle {
   slug: string
+  /** Printed SKU code for the bundle as a stock item. */
+  sku: string
   name: string
   kicker: string
+  /** Retail price in cents. */
+  price: number
+  /** How many flasks are in the box, for the shipping estimate. */
+  units: number
   description: string
   contents: Array<string>
   image: string
@@ -234,8 +266,11 @@ export interface Bundle {
 export const bundles: Array<Bundle> = [
   {
     slug: 'discovery',
+    sku: 'BN-FULL',
     name: 'The Full Function',
     kicker: 'Try everything once',
+    price: 23999,
+    units: 5,
     description:
       'One of each function so you can work out which one actually fits your morning before committing to a favourite.',
     contents: ['All five functions', 'Mixed flavours', 'Both formats represented'],
@@ -243,8 +278,11 @@ export const bundles: Array<Bundle> = [
   },
   {
     slug: 'everyday-duo',
+    sku: 'BN-DUO',
     name: 'The Everyday Duo',
     kicker: 'One of each format',
+    price: 8499,
+    units: 2,
     description:
       'A pre-mixed frozen flask and a powder flask side by side. The easiest way to find out whether you are a defrost person or a shake-it person.',
     contents: ['1 × Pre-Mixed Frozen', '1 × Powder Add-Water', 'Same flavour, so it is a fair fight'],
@@ -252,20 +290,149 @@ export const bundles: Array<Bundle> = [
   },
   {
     slug: 'powder-pantry',
+    sku: 'BN-PANTRY',
     name: 'The Powder Pantry',
     kicker: 'Stock the cupboard',
+    price: 18999,
+    units: 5,
     description:
       'A run of powder flasks that live in the cupboard and need nothing but cold water. Built for weeks where you leave the house in a hurry.',
     contents: ['Powder Add-Water only', 'Mix and match functions', 'No fridge space required'],
     image: '/images/bundles/powder-pantry.webp',
   },
   {
-    slug: 'collagen-flavours',
-    name: 'Collagen, All Three Ways',
+    slug: 'collagen-flavours-frozen',
+    sku: 'BN-COL-PM',
+    name: 'Collagen, All Three Ways: Frozen',
     kicker: 'One function, every flavour',
+    price: 13499,
+    units: 3,
     description:
-      'Original, Vanilla and Mocha of the same collagen powder, for people who have picked their function and now want variety.',
-    contents: ['Original Café Latte', 'Vanilla Latte', 'Mocha Latte'],
+      'Original, Vanilla and Mocha of the same pre-mixed frozen collagen flask, for people who have picked their function and now want variety.',
+    contents: ['Pre-Mixed Frozen', 'Original Café Latte', 'Vanilla Latte', 'Mocha Latte'],
+    image: '/images/bundles/collagen-flavours.webp',
+  },
+  {
+    slug: 'collagen-flavours-powder',
+    sku: 'BN-COL-PW',
+    name: 'Collagen, All Three Ways: Powder',
+    kicker: 'One function, every flavour',
+    price: 10999,
+    units: 3,
+    description:
+      'The same three collagen flavours as a powder you top up with cold water. Cupboard-stable, so it keeps until you want it.',
+    contents: ['Powder Add-Water', 'Original Café Latte', 'Vanilla Latte', 'Mocha Latte'],
     image: '/images/bundles/collagen-flavours.webp',
   },
 ]
+
+export function getBundle(sku: string): Bundle | undefined {
+  return bundles.find((bundle) => bundle.sku === sku)
+}
+
+/* ── Buyable units ──────────────────────────────────────────────────────────
+ *
+ * A card on the site is a function in a format. A *buyable* unit is narrower:
+ * it also pins the flavour, because that is what goes in the box. The printed
+ * SKU code is the cart's only identifier, so a stale saved cart can never
+ * carry a stale price — everything else is looked up from the tables above.
+ */
+
+export interface Sku {
+  /** Printed SKU code, e.g. `PM-COL-ORI` or `BN-DUO`. */
+  code: string
+  kind: 'flask' | 'bundle'
+  /** Product name, without the variant. */
+  name: string
+  /** Flavour and format, or the bundle's contents summary. */
+  variant: string
+  /** Price in cents. */
+  price: number
+  image: string
+  /** Where to send someone who clicks the line in their bag. */
+  href: string
+}
+
+export function skuCode(
+  functionId: FunctionId,
+  formatId: FormatId,
+  flavourId: FlavourId,
+): string {
+  return [
+    getFormat(formatId).code,
+    getFunction(functionId).code,
+    flavours.find((flavour) => flavour.id === flavourId)!.code,
+  ].join('-')
+}
+
+export function unitPrice(functionId: FunctionId, formatId: FormatId): number {
+  return getFunction(functionId).price[formatId]
+}
+
+/** The cheapest flask in a format — for the "from R…" line on range cards. */
+export function priceFrom(formatId: FormatId): number {
+  return Math.min(...productFunctions.map((fn) => fn.price[formatId]))
+}
+
+export function flaskSku(
+  functionId: FunctionId,
+  formatId: FormatId,
+  flavourId: FlavourId,
+): Sku {
+  const fn = getFunction(functionId)
+  const format = getFormat(formatId)
+  const flavour = flavours.find((item) => item.id === flavourId)!
+  return {
+    code: skuCode(functionId, formatId, flavourId),
+    kind: 'flask',
+    name: fn.name,
+    variant: `${flavour.name} · ${format.name}`,
+    price: fn.price[formatId],
+    image: packshot(functionId, formatId, flavourId),
+    href: `/shop/${functionId}-${formatId}`,
+  }
+}
+
+export function bundleSku(bundle: Bundle): Sku {
+  return {
+    code: bundle.sku,
+    kind: 'bundle',
+    name: bundle.name,
+    variant: `${bundle.units} flasks`,
+    price: bundle.price,
+    image: bundle.image,
+    href: '/shop',
+  }
+}
+
+/**
+ * The full buyable catalogue, keyed by SKU code: 30 flasks and 5 bundles.
+ *
+ * Both the browser and the checkout endpoint resolve carts through this, which
+ * is what makes server-side price recalculation trivial — the client sends
+ * codes and quantities, never amounts.
+ */
+export const catalogue: Record<string, Sku> = Object.fromEntries([
+  ...productFunctions.flatMap((fn) =>
+    formats.flatMap((format) =>
+      flavours.map((flavour) => {
+        const sku = flaskSku(fn.id, format.id, flavour.id)
+        return [sku.code, sku] as const
+      }),
+    ),
+  ),
+  ...bundles.map((bundle) => {
+    const sku = bundleSku(bundle)
+    return [sku.code, sku] as const
+  }),
+])
+
+export function resolveSku(code: string): Sku | undefined {
+  return catalogue[code]
+}
+
+/** Total flasks a line represents, used to sanity-check order sizes. */
+export function unitsFor(code: string): number {
+  const bundle = getBundle(code)
+  return bundle ? bundle.units : 1
+}

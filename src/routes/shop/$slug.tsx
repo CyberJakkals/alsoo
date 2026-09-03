@@ -3,9 +3,10 @@ import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { Reveal } from '@/components/Reveal'
 import { ProductCard } from '@/components/ProductCard'
-import { PreLaunchNote, ShopCta } from '@/components/ShopCta'
+import { AddToBag, ShippingNote } from '@/components/AddToBag'
 import { img, imgSet } from '@/lib/image'
 import { seo } from '@/lib/seo'
+import { formatZar } from '@/lib/money'
 import {
   flavours,
   getFormat,
@@ -13,6 +14,8 @@ import {
   getProduct,
   packshot,
   products,
+  skuCode,
+  unitPrice,
   type FlavourId,
 } from '@/data/products'
 
@@ -46,6 +49,8 @@ function ProductDetail() {
 
   const flavour = flavours.find((item) => item.id === flavourId) ?? flavours[0]
   const image = packshot(fn.id, format.id, flavourId)
+  const sku = skuCode(fn.id, format.id, flavour.id)
+  const price = unitPrice(fn.id, format.id)
   const otherFormat = getFormat(format.id === 'premixed' ? 'powder' : 'premixed')
   const alsoIn = products.filter(
     (item) => item.formatId === product.formatId && item.functionId !== fn.id,
@@ -140,11 +145,20 @@ function ProductDetail() {
               </p>
             </div>
 
-            <div className="mt-7 flex flex-wrap items-center gap-4">
-              <ShopCta handle={`${fn.name} ${format.name} ${flavour.shortName}`} />
+            <div className="mt-7 flex flex-wrap items-baseline gap-x-5 gap-y-2">
+              <p className="u-display u-d3 leading-none">{formatZar(price)}</p>
               <p className="u-label text-ink-faint">Makes 350 ml</p>
             </div>
-            <PreLaunchNote className="mt-4 max-w-sm" />
+
+            <div className="mt-5 flex flex-wrap items-center gap-4">
+              <AddToBag
+                sku={sku}
+                label={`Add ${flavour.shortName.toLowerCase()}`}
+                reveal
+              />
+              <p className="u-label-tight text-ink-faint">SKU {sku}</p>
+            </div>
+            <ShippingNote className="mt-4 max-w-sm" />
 
             {/* How to make it */}
             <div className="mt-10 border border-line bg-paper p-6 lg:p-7">

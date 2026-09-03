@@ -14,7 +14,7 @@ export const faqGroups: Array<FaqGroup> = [
       {
         question: 'What exactly is ALSOO.™?',
         answer:
-          'Café-style iced coffee in a portable glass flask, with something useful added — collagen, whey, plant protein, or nothing at all if you go decaf. You get it in one of two formats: pre-mixed and frozen, or a powder you top up with cold water.',
+          'Café-style iced coffee in a portable plastic flask, with something useful added — collagen, whey, plant protein, or nothing at all if you go decaf. You get it in one of two formats: pre-mixed and frozen, or a powder you top up with cold water.',
       },
       {
         question: 'What is the difference between the two formats?',
@@ -34,7 +34,7 @@ export const faqGroups: Array<FaqGroup> = [
       {
         question: 'Is the flask reusable?',
         answer:
-          'The glass flask and aluminium lid are designed to be kept, washed and reused — for water, for a smoothie, for whatever you like. Please recycle the paper label and band.',
+          'The plastic flask and aluminium lid are designed to be kept, washed and reused — for water, for a smoothie, for whatever you like. The flask is recyclable when you are finally done with it, and the paper label and band peel off for recycling too.',
       },
     ],
   },
@@ -110,9 +110,9 @@ export const faqGroups: Array<FaqGroup> = [
     title: 'Orders and delivery',
     items: [
       {
-        question: 'When can I actually buy it?',
+        question: 'How do I buy it?',
         answer:
-          'Our online store is being set up now. Join the launch list and we will send one email the day ordering opens — no weekly newsletter, no drip campaign.',
+          'Straight from this site. Add flasks or a bundle to your bag, enter your delivery address, and pay by card, Instant EFT, Capitec Pay or any of the other methods Payfast offers. Prices include VAT and delivery is a flat R120.00 per order.',
       },
       {
         question: 'Where do you deliver?',
@@ -127,7 +127,7 @@ export const faqGroups: Array<FaqGroup> = [
       {
         question: 'Do you offer subscriptions?',
         answer:
-          'A subscribe-and-save option is on the way. Tell us on the launch list that you are interested and we will make sure you hear about it first.',
+          'Not yet — a subscribe-and-save option is on the way. Join our mailing list at the bottom of the home page and you will hear about it first.',
       },
       {
         question: 'Can my hotel, gym or office stock ALSOO.™?',

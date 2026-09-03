@@ -7,6 +7,7 @@ interface NavLinkProps {
   hash?: string
   className?: string
   children: ReactNode
+  onClick?: () => void
   tabIndex?: number
   'aria-label'?: string
   'data-active'?: boolean

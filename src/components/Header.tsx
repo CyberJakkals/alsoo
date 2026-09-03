@@ -3,7 +3,8 @@ import { Link, useRouterState } from '@tanstack/react-router'
 import { Menu, ShoppingBag, X } from 'lucide-react'
 import { NavLink } from './NavLink'
 import { Wordmark } from './Wordmark'
-import { site, store, storeLink } from '@/config/site'
+import { useCart } from '@/lib/cart'
+import { site } from '@/config/site'
 
 const nav = [
   { label: 'Shop', to: '/shop' },
@@ -46,7 +47,7 @@ function AnnouncementBar() {
 export function Header() {
   const [open, setOpen] = useState(false)
   const pathname = useRouterState({ select: (state) => state.location.pathname })
-  const shopUrl = storeLink()
+  const { count, setOpen: setBagOpen } = useCart()
 
   // Close the drawer on navigation and lock the page behind it while open.
   useEffect(() => setOpen(false), [pathname])
@@ -82,26 +83,29 @@ export function Header() {
           </nav>
 
           <div className="flex items-center gap-1">
-            {shopUrl ? (
-              <a
-                href={shopUrl}
-                className="flex h-11 w-11 items-center justify-center transition-transform hover:-translate-y-0.5"
-                aria-label="Open the store"
-              >
-                <ShoppingBag size={20} strokeWidth={1.6} aria-hidden="true" />
-              </a>
-            ) : (
-              <Link
-                to="/shop"
-                className="hidden h-11 items-center gap-2 border border-ink px-4 lg:flex"
-                aria-label="See the range"
-              >
-                <ShoppingBag size={17} strokeWidth={1.7} aria-hidden="true" />
-                <span className="u-label-tight">
-                  {store.enabled ? 'Shop' : 'The Range'}
+            <Link
+              to="/shop"
+              search={{ format: 'premixed' }}
+              className="hidden h-11 items-center gap-2 border border-ink px-4 lg:flex"
+            >
+              <span className="u-label-tight">Shop</span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setBagOpen(true)}
+              className="relative flex h-11 w-11 items-center justify-center transition-transform hover:-translate-y-0.5"
+              aria-label={
+                count === 1 ? 'Your bag, 1 item' : `Your bag, ${count} items`
+              }
+            >
+              <ShoppingBag size={20} strokeWidth={1.6} aria-hidden="true" />
+              {count > 0 ? (
+                <span className="absolute right-1 top-1.5 flex h-[1.15rem] min-w-[1.15rem] items-center justify-center rounded-full bg-ink px-1 font-[Archivo] text-[0.6rem] font-bold leading-none text-cream">
+                  {count > 99 ? '99+' : count}
                 </span>
-              </Link>
-            )}
+              ) : null}
+            </button>
 
             <button
               type="button"
