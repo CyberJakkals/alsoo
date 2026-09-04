@@ -28,7 +28,13 @@ export const Route = createRootRoute({
       }),
     ],
     links: [
-      { rel: 'icon', href: '/favicon.ico' },
+      // Declared explicitly rather than relying on the bare /favicon.ico
+      // convention: the SVG is what modern browsers actually pick up, and the
+      // .ico stays for the ones that only ask for the root path.
+      { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
+      { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml', sizes: 'any' },
+      { rel: 'apple-touch-icon', href: '/apple-touch-icon.png', sizes: '180x180' },
+      { rel: 'manifest', href: '/site.webmanifest' },
       { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
       {
         rel: 'preconnect',

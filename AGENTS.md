@@ -42,7 +42,12 @@ brand can fulfil them by hand from that portal. See [Commerce](#commerce).
 ```
 ├── public
 │   ├── __forms.html          # Netlify Forms registry — see "Forms" below. Do not delete.
-│   ├── favicon.ico
+│   ├── favicon.svg           # Site icon source of truth — see "Icons" below
+│   ├── favicon.ico           # 16/32/48, generated from favicon.svg
+│   ├── apple-touch-icon.png  # 180², full-bleed square (iOS masks its own corners)
+│   ├── icon-192.png          # Manifest icons, generated from favicon.svg
+│   ├── icon-512.png
+│   ├── site.webmanifest
 │   └── images                # 44 supplied brand photographs, WebP
 │       ├── packshots/{premixed,powder}/<function>-<flavour>.webp
 │       ├── range/            # group + banner shots
@@ -308,6 +313,31 @@ All 44 supplied photographs are used. They are large (packshots 1254², banners
 and re-encode at the edge, with `imgSet()` emitting 1×/2× `srcSet`. The helper
 returns raw paths in dev, because the transform endpoint only exists on
 Netlify.
+
+### Icons
+
+`public/favicon.svg` is the source of truth: the ALSOO. "A." mark, cream
+(`#faf6f0`) on ink (`#17181b`). The glyph is drawn as **vector paths, not
+`<text>`** — favicons render without webfonts, so an Archivo `<text>` node would
+fall back to whatever the OS had and look nothing like the flask logotype.
+
+Everything else is generated from it, and the whole set is declared explicitly
+in `routes/__root.tsx` rather than leaning on the bare `/favicon.ico`
+convention. To regenerate after editing the SVG:
+
+```bash
+for s in 16 32 48; do rsvg-convert -w $s -h $s public/favicon.svg -o /tmp/ico-$s.png; done
+convert /tmp/ico-16.png /tmp/ico-32.png /tmp/ico-48.png public/favicon.ico
+rsvg-convert -w 192 -h 192 public/favicon.svg -o public/icon-192.png
+rsvg-convert -w 512 -h 512 public/favicon.svg -o public/icon-512.png
+```
+
+Each `.ico` size is rendered from the vector rather than downsampled from one
+raster, because a 16² downsample of a 512² render turns the crossbar to mush.
+`apple-touch-icon.png` is the one exception to being a straight export: iOS
+applies its own corner mask and shows artefacts on transparency, so it is
+full-bleed square and opaque, built from a copy of the SVG with the rounded
+`rect` squared off.
 
 ## Conventions
 
