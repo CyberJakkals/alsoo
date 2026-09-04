@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="ALSOO.">
+  <rect width="64" height="64" rx="14" fill="#17181b"/>
+  <g fill="none" stroke="#faf6f0" stroke-width="6.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12.6 46.4 25.4 17.2 38.2 46.4"/>
+    <path d="M17.9 37.2H32.9" stroke-linecap="butt"/>
+  </g>
+  <circle cx="47.6" cy="42.1" r="4.3" fill="#faf6f0"/>
+</svg>
