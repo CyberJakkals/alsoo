@@ -1,7 +1,9 @@
 User-agent: *
 Allow: /
+
+Disallow: /api/
 Disallow: /checkout
 Disallow: /order/
-Disallow: /api/
+Disallow: /__forms.html
 
 Sitemap: https://alsoo.co.za/sitemap.xml
