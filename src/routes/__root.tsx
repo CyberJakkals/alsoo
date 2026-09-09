@@ -3,13 +3,14 @@ import {
   Link,
   Scripts,
   createRootRoute,
+  useRouterState,
 } from '@tanstack/react-router'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { Wordmark } from '@/components/Wordmark'
 import { CartDrawer } from '@/components/CartDrawer'
 import { CartProvider } from '@/lib/cart'
-import { seo } from '@/lib/seo'
+import { canonicalFor, seo } from '@/lib/seo'
 import { site } from '@/config/site'
 import '../styles.css'
 
@@ -50,10 +51,15 @@ export const Route = createRootRoute({
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {
+  // Emitted here rather than in each route's `head()` so every page — including
+  // the dynamic ones — gets a canonical that matches the URL being served.
+  const pathname = useRouterState({ select: (state) => state.location.pathname })
+
   return (
     <html lang="en-ZA">
       <head>
         <HeadContent />
+        <link rel="canonical" href={canonicalFor(pathname)} />
       </head>
       <body>
         <a

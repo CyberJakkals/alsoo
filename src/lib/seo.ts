@@ -36,3 +36,20 @@ export function seo({
     { name: 'twitter:image', content: ogImage },
   ]
 }
+
+/**
+ * Absolute, self-referencing canonical URL for a pathname.
+ *
+ * Google indexed `http://alsoo.co.za` before the https/www redirects settled,
+ * and a site with no canonical leaves it guessing which host and scheme owns
+ * the page — which also splits the favicon record, since that is keyed on the
+ * home page Google considers canonical. Search params are dropped on purpose:
+ * the only ones on this site are UI toggles (`/shop?format=…`), not separate
+ * pages.
+ */
+export function canonicalFor(pathname: string) {
+  // Trailing slash kept on the root only, to match sitemap.xml and the host
+  // redirects; stripped everywhere else, so `/faqs` and `/faqs/` agree.
+  const path = pathname === '/' ? '/' : pathname.replace(/\/+$/, '')
+  return `${site.url}${path}`
+}
