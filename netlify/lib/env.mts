@@ -30,6 +30,11 @@ function flag(...names: Array<string>): boolean {
   return ['1', 'true', 'yes', 'on', 'sandbox', 'test'].includes(value)
 }
 
+/** Master commerce switch. Forms and browsing remain available. */
+export function storefrontClosed(): boolean {
+  return flag('STOREFRONT_CLOSED')
+}
+
 export interface PayfastConfig {
   merchantId: string
   merchantKey: string

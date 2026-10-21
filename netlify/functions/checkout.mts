@@ -13,7 +13,12 @@
  */
 
 import type { Config } from '@netlify/functions'
-import { payfastConfig, payfastReady, siteOrigin } from '../lib/env.mts'
+import {
+  payfastConfig,
+  payfastReady,
+  siteOrigin,
+  storefrontClosed,
+} from '../lib/env.mts'
 import { buildPayfastFields } from '../lib/payfast.mts'
 import {
   CheckoutError,
@@ -36,6 +41,13 @@ export default async (request: Request) => {
   }
 
   try {
+    if (storefrontClosed()) {
+      throw new CheckoutError(
+        'The ALSOO. online store is temporarily paused from 16 to 26 October. Purchasing will resume thereafter.',
+        503,
+      )
+    }
+
     const body = (await request.json().catch(() => ({}))) as CheckoutBody
 
     const payfast = payfastConfig()

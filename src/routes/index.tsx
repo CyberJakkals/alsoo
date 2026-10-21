@@ -10,6 +10,7 @@ import { ProductCard } from '@/components/ProductCard'
 import { NewsletterForm } from '@/components/NewsletterForm'
 import { ContactForm } from '@/components/ContactForm'
 import { ShippingNote } from '@/components/AddToBag'
+import { StorefrontPauseModal } from '@/components/StorefrontPauseModal'
 import { img, imgSet } from '@/lib/image'
 import { seo } from '@/lib/seo'
 import { site } from '@/config/site'
@@ -71,6 +72,8 @@ function Home() {
 
   return (
     <>
+      <StorefrontPauseModal />
+
       {/* ── Hero ───────────────────────────────────────────────────────── */}
       <section className="relative overflow-hidden bg-sand">
         <div className="shell relative grid items-center gap-10 py-14 lg:min-h-[38rem] lg:grid-cols-[1fr_1.05fr] lg:gap-6 lg:py-4">

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ShoppingBag } from 'lucide-react'
+import { Check, Clock3, ShoppingBag } from 'lucide-react'
 import { useCart } from '@/lib/cart'
+import { useStorefront } from '@/lib/storefront'
 
 interface AddToBagProps {
   /** Printed SKU code — a flask like `PM-COL-ORI`, or a bundle like `BN-DUO`. */
@@ -25,6 +26,7 @@ export function AddToBag({
   reveal = false,
 }: AddToBagProps) {
   const { add, setOpen } = useCart()
+  const { closed } = useStorefront()
   const [added, setAdded] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -40,6 +42,7 @@ export function AddToBag({
   }, [sku])
 
   function onClick() {
+    if (closed) return
     add(sku)
     setAdded(true)
     if (timer.current) clearTimeout(timer.current)
@@ -48,8 +51,19 @@ export function AddToBag({
   }
 
   return (
-    <button type="button" onClick={onClick} className={`btn ${className}`} data-sku={sku}>
-      {added ? (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={closed}
+      className={`btn ${closed ? 'cursor-not-allowed opacity-55' : ''} ${className}`}
+      data-sku={sku}
+    >
+      {closed ? (
+        <>
+          <Clock3 size={15} strokeWidth={2} aria-hidden="true" />
+          Store temporarily paused
+        </>
+      ) : added ? (
         <>
           <Check size={15} strokeWidth={2.4} aria-hidden="true" />
           In your bag

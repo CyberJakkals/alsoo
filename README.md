@@ -116,8 +116,24 @@ rather than breaking it.
 | `PAYFAST_PASSPHRASE` | required — the salt passphrase from the Payfast dashboard |
 | `PAYFAST_SANDBOX` | optional — `true` to point at Payfast's sandbox |
 
-Set them under *Project configuration → Environment variables* in Netlify.
-Nothing needs redeploying — the functions read them per request.
+### Temporarily closing purchasing
+
+Set `STOREFRONT_CLOSED` under *Project configuration → Environment variables*
+in Netlify:
+
+| Value | Result |
+|-------|--------|
+| `true` | Shows the temporary closure notice, disables add-to-bag and checkout controls, and rejects new checkout API requests. |
+| `false` (or remove the variable) | Restores normal purchasing. |
+
+The status endpoint reads the variable at request time, so a refresh picks up a
+change without requiring source-code edits. Triggering a fresh deploy as well
+ensures the very first rendered frame already matches the new state. Existing
+paid orders, order confirmations, contact forms and general browsing are not
+affected by this switch.
+
+Set the Payfast variables under *Project configuration → Environment
+variables* in Netlify. The functions read the credentials per request.
 
 Then point the Payfast ITN URL at this site, under *Settings → Integration* in
 the Payfast dashboard:

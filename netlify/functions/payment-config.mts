@@ -8,21 +8,23 @@
  */
 
 import type { Config } from '@netlify/functions'
-import { payfastConfig, payfastReady } from '../lib/env.mts'
+import { payfastConfig, payfastReady, storefrontClosed } from '../lib/env.mts'
 import { commerce } from '../../src/config/site'
 
 export default async () => {
   const payfast = payfastConfig()
+  const closed = storefrontClosed()
 
   return Response.json(
     {
       shippingCents: commerce.shipping,
+      storefrontClosed: closed,
       gateways: [
         {
           id: 'payfast',
           name: 'Payfast',
           blurb: 'Card, Instant EFT, SnapScan, Mobicred and more.',
-          available: payfastReady(payfast),
+          available: !closed && payfastReady(payfast),
           sandbox: payfast.sandbox,
         },
       ],

@@ -17,6 +17,8 @@ import { formatZar } from '@/lib/money'
 import { useCart } from '@/lib/cart'
 import { usePaymentHandoff, useStickyForm, type Handoff } from '@/lib/payment'
 import { PROVINCES } from '@/data/provinces'
+import { storefront } from '@/config/storefront'
+import { useStorefront } from '@/lib/storefront'
 
 interface CheckoutSearch {
   /** Set by Payfast's cancel URL, so we can say what happened. */
@@ -64,6 +66,7 @@ export const Route = createFileRoute('/checkout')({
 function Checkout() {
   const { cancelled } = Route.useSearch()
   const { lines, subtotal, shipping, total, ready, pending, setPending } = useCart()
+  const { closed } = useStorefront()
   const [values, update, formReady] = useStickyForm(FORM_KEY, EMPTY)
   const { state, error, stalled, start, retry, setError } = usePaymentHandoff()
 
@@ -74,6 +77,11 @@ function Checkout() {
   // Whether Payfast has working credentials is a server-side fact, so ask
   // rather than assume, and say so plainly if the answer is no.
   useEffect(() => {
+    if (closed) {
+      setAsked(true)
+      return
+    }
+
     let live = true
     fetch('/api/payments/config')
       .then((response) => (response.ok ? response.json() : null))
@@ -89,7 +97,7 @@ function Checkout() {
     return () => {
       live = false
     }
-  }, [])
+  }, [closed])
 
   const nothingAvailable = asked && !payfast?.available
   const busy = state === 'starting' || state === 'leaving'
@@ -104,6 +112,12 @@ function Checkout() {
 
   async function pay() {
     setError(null)
+    if (closed) {
+      setError(
+        'The online store is temporarily paused from 16 to 26 October. Purchasing will resume thereafter.',
+      )
+      return
+    }
     await start(
       {
         reference: pending?.reference ?? null,
@@ -135,7 +149,29 @@ function Checkout() {
 
       <section className="section-tight">
         <div className="shell">
-          {!ready ? (
+          {closed ? (
+            <div className="border border-ink/20 bg-paper p-8 text-center sm:p-10 lg:p-14">
+              <p className="u-label text-ink-faint">{storefront.noticeTitle}</p>
+              <h2 className="u-display u-d3 mx-auto mt-3 max-w-2xl">
+                {storefront.noticeHeading}
+              </h2>
+              <p className="u-lede mx-auto mt-5 max-w-xl text-ink-soft">
+                {storefront.noticeBody}
+              </p>
+              <p className="mx-auto mt-4 max-w-xl text-[0.875rem] leading-relaxed text-ink-faint">
+                Any items already in your bag will stay saved in this browser.
+              </p>
+              <div className="mt-8 flex flex-wrap justify-center gap-3">
+                <Link to="/shop" search={{ format: 'premixed' }} className="btn">
+                  Browse the range
+                  <ArrowRight size={15} strokeWidth={2.2} aria-hidden="true" />
+                </Link>
+                <Link to="/contact" className="btn btn-ghost">
+                  Contact us
+                </Link>
+              </div>
+            </div>
+          ) : !ready ? (
             <p className="u-label text-ink-faint">Loading your bag…</p>
           ) : empty ? (
             <div className="border border-line bg-paper p-10 text-center lg:p-14">

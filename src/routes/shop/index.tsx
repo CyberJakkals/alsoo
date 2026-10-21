@@ -8,6 +8,8 @@ import { img, imgSet } from '@/lib/image'
 import { seo } from '@/lib/seo'
 import { formatZar } from '@/lib/money'
 import { commerce } from '@/config/site'
+import { storefront } from '@/config/storefront'
+import { useStorefront } from '@/lib/storefront'
 import {
   bundles,
   getFormat,
@@ -39,6 +41,7 @@ function Shop() {
   const { format } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
   const [activeFunction, setActiveFunction] = useState<FunctionId | 'all'>('all')
+  const { closed } = useStorefront()
 
   const currentFormat = getFormat(format)
   const shown = products.filter(
@@ -234,9 +237,18 @@ function Shop() {
               get it to you.
             </p>
           </div>
-          <Link to="/checkout" className="btn btn-light shrink-0">
-            Go to checkout
-          </Link>
+          {closed ? (
+            <div className="max-w-sm border border-cream/25 px-5 py-4 text-left lg:text-right">
+              <p className="u-label-tight text-cream">Store temporarily paused</p>
+              <p className="mt-1.5 text-sm leading-relaxed text-cream/70">
+                {storefront.shortNotice} Normal purchasing will resume thereafter.
+              </p>
+            </div>
+          ) : (
+            <Link to="/checkout" className="btn btn-light shrink-0">
+              Go to checkout
+            </Link>
+          )}
         </div>
       </section>
     </>

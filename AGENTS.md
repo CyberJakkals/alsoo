@@ -193,6 +193,7 @@ Netlify Functions, each declaring its own route in an in-code
 |----------|------|---------|
 | `POST /api/checkout` | `checkout.mts` | Price the bag, write a pending order, return the handoff |
 | `GET /api/payments/config` | `payment-config.mts` | Whether Payfast has credentials. No secrets returned |
+| `GET /api/storefront-status` | `storefront-status.mts` | Public closed/open boolean for purchase controls |
 | `GET /api/orders/:reference` | `order-status.mts` | Order status for the confirmation page |
 | `POST /api/payments/payfast/notify` | `payfast-notify.mts` | Payfast ITN |
 | — (scheduled, `*/15 * * * *`) | `bobgo-sync.mts` | Retry the Bob Go push for paid orders that missed it |
@@ -218,6 +219,13 @@ not break.
 | Variables |
 |-----------|
 | `PAYFAST_MERCHANT_ID`, `PAYFAST_MERCHANT_KEY`, `PAYFAST_PASSPHRASE`, optional `PAYFAST_SANDBOX` |
+
+`STOREFRONT_CLOSED=true` is the master temporary commerce switch. It leaves
+browsing, forms, existing order confirmations and payment notifications alone,
+but disables visible purchase controls and makes `POST /api/checkout` reject
+new orders server-side. `false` or an absent variable reopens purchasing. The
+browser checks `/api/storefront-status` with caching disabled, while the Vite
+build embeds the same value to avoid an incorrect first frame after a deploy.
 
 `orders.gateway` is still a column and `payment_events` is still keyed on
 `(gateway, event_id)`, so a second gateway is an addition rather than a

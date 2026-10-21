@@ -5,6 +5,8 @@ import { NavLink } from './NavLink'
 import { useCart } from '@/lib/cart'
 import { formatZar } from '@/lib/money'
 import { img } from '@/lib/image'
+import { useStorefront } from '@/lib/storefront'
+import { storefront } from '@/config/storefront'
 
 /**
  * The bag, as a slide-over.
@@ -16,6 +18,7 @@ import { img } from '@/lib/image'
 export function CartDrawer() {
   const { open, setOpen, lines, subtotal, shipping, total, setQty, remove, ready } =
     useCart()
+  const { closed } = useStorefront()
 
   useEffect(() => {
     document.body.style.overflow = open ? 'hidden' : ''
@@ -185,15 +188,25 @@ export function CartDrawer() {
                 </div>
               </dl>
 
-              <Link
-                to="/checkout"
-                onClick={() => setOpen(false)}
-                tabIndex={open ? 0 : -1}
-                className="btn mt-5 w-full"
-              >
-                Checkout
-                <ArrowRight size={15} strokeWidth={2.2} aria-hidden="true" />
-              </Link>
+              {closed ? (
+                <div className="mt-5 border border-ink/20 bg-cream p-4 text-center">
+                  <p className="u-label-tight text-ink">Store temporarily paused</p>
+                  <p className="mt-2 text-[0.8125rem] leading-relaxed text-ink-soft">
+                    {storefront.shortNotice} Your bag will remain saved for when
+                    purchasing resumes.
+                  </p>
+                </div>
+              ) : (
+                <Link
+                  to="/checkout"
+                  onClick={() => setOpen(false)}
+                  tabIndex={open ? 0 : -1}
+                  className="btn mt-5 w-full"
+                >
+                  Checkout
+                  <ArrowRight size={15} strokeWidth={2.2} aria-hidden="true" />
+                </Link>
+              )}
               <p className="mt-3 text-center text-[0.75rem] text-ink-faint">
                 Flat R120.00 delivery · Prices include VAT
               </p>

@@ -10,6 +10,7 @@ import { Footer } from '@/components/Footer'
 import { Wordmark } from '@/components/Wordmark'
 import { CartDrawer } from '@/components/CartDrawer'
 import { CartProvider } from '@/lib/cart'
+import { StorefrontProvider } from '@/lib/storefront'
 import { canonicalFor, seo } from '@/lib/seo'
 import { site } from '@/config/site'
 import '../styles.css'
@@ -68,12 +69,14 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         >
           Skip to content
         </a>
-        <CartProvider>
-          <Header />
-          <main id="main">{children}</main>
-          <Footer />
-          <CartDrawer />
-        </CartProvider>
+        <StorefrontProvider>
+          <CartProvider>
+            <Header />
+            <main id="main">{children}</main>
+            <Footer />
+            <CartDrawer />
+          </CartProvider>
+        </StorefrontProvider>
         <div className="grain" aria-hidden="true" />
         <Scripts />
       </body>
