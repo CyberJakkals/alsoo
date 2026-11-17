@@ -208,7 +208,7 @@ export function CartDrawer() {
                 </Link>
               )}
               <p className="mt-3 text-center text-[0.75rem] text-ink-faint">
-                Flat R120.00 delivery · Prices include VAT
+                Flat R120.00 delivery anywhere in South Africa
               </p>
             </footer>
           </>

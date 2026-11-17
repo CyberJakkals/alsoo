@@ -28,7 +28,6 @@ export const policies: Record<string, Policy> = {
         heading: 'Where we deliver, and what it costs',
         body: [
           'We deliver across South Africa. Delivery is a flat R120.00 per order, wherever you are and however much you order — one flask or twenty, the fee is the same. It is added at checkout and shown before you pay.',
-          'All product prices on this site include VAT.',
         ],
       },
       {
@@ -181,7 +180,7 @@ export const policies: Record<string, Policy> = {
       {
         heading: 'Orders and pricing',
         body: [
-          'Orders are placed on this site and paid for through Payfast, who handle the card details — we never see or store them. Every price shown includes VAT, and delivery is a flat R120.00 per order, added at checkout before you pay. Your order is only accepted once we have confirmation of payment from the gateway. If a product turns out to be mispriced or out of stock after you have ordered, we will contact you and either correct it with your agreement or refund you in full.',
+          'Orders are placed on this site and paid for through Payfast, who handle the card details — we never see or store them. Product prices are shown in South African Rand, and delivery is a flat R120.00 per order, added at checkout before you pay. Your order is only accepted once we have confirmation of payment from the gateway. If a product turns out to be mispriced or out of stock after you have ordered, we will contact you and either correct it with your agreement or refund you in full.',
         ],
       },
       {

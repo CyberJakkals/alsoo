@@ -112,7 +112,7 @@ export const faqGroups: Array<FaqGroup> = [
       {
         question: 'How do I buy it?',
         answer:
-          'Straight from this site. Add flasks or a bundle to your bag, enter your delivery address, and pay by card, Instant EFT, Capitec Pay or any of the other methods Payfast offers. Prices include VAT and delivery is a flat R120.00 per order.',
+          'Straight from this site. Add flasks or a bundle to your bag, enter your delivery address, and pay by card, Instant EFT, Capitec Pay or any of the other methods Payfast offers. Delivery is a flat R120.00 per order.',
       },
       {
         question: 'Where do you deliver?',

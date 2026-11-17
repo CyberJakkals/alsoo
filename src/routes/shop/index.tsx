@@ -233,8 +233,7 @@ function Shop() {
             </h2>
             <p className="mt-2.5 max-w-lg leading-relaxed text-cream/70">
               {formatZar(commerce.shipping)} flat to any address in South
-              Africa. Prices include VAT. Fill the bag up — it costs the same to
-              get it to you.
+              Africa. Fill the bag up — it costs the same to get it to you.
             </p>
           </div>
           {closed ? (

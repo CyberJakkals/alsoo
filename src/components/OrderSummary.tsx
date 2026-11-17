@@ -107,9 +107,8 @@ export function OrderSummary({ lines, subtotal, shipping, total }: OrderSummaryP
       </dl>
 
       <p className="border-t border-line bg-sand/40 px-6 py-4 text-[0.8125rem] leading-relaxed text-ink-soft">
-        All prices include VAT. Delivery is a flat{' '}
-        {formatZar(commerce.shipping)} anywhere in South Africa, however much
-        you order.
+        Delivery is a flat {formatZar(commerce.shipping)} anywhere in South
+        Africa, however much you order.
       </p>
     </div>
   )

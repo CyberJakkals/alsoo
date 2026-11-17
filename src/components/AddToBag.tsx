@@ -82,8 +82,8 @@ export function AddToBag({
 export function ShippingNote({ className = '' }: { className?: string }) {
   return (
     <p className={`text-[0.8125rem] leading-relaxed text-ink-faint ${className}`}>
-      Prices include VAT. Flat-rate delivery of R120.00 anywhere in South
-      Africa, however much you order.
+      Flat-rate delivery of R120.00 anywhere in South Africa, however much you
+      order.
     </p>
   )
 }

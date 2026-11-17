@@ -36,6 +36,3 @@ export const commerce = {
    */
   flaskWeightKg: 0.45,
 } as const
-
-/** Everything on the site is priced in ZAR, inclusive of VAT. */
-export const VAT_RATE = 0.15
