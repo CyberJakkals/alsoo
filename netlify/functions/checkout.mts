@@ -1,6 +1,7 @@
 /** Start or resume an immutable order and its hosted Stitch Express checkout. */
 import type { Config, Context } from '@netlify/functions'
 import { ZodError } from 'zod'
+import { StitchHostedUrlError } from '../../src/lib/stitch-url.ts'
 import { stitchConfig, stitchReady, storefrontClosed } from '../lib/env.mts'
 import { CheckoutError, priceCart, syncOrderToBobgo, validateCustomer } from '../lib/orders.mts'
 import { createStitchClient, LINK_LIFETIME_MS, StitchError, stitchHostedUrl, type StitchLink } from '../lib/stitch.mts'
@@ -29,13 +30,18 @@ const STITCH_FIELDS = new Set(['success', 'data', 'accessToken', 'payment', 'pay
   'id', 'paymentId', 'merchantReference', 'amount', 'status', 'link', 'paidAt', 'type'])
 
 function diagnoseCheckoutFailure(error: unknown, stage: CheckoutStage) {
+  if (error instanceof StitchHostedUrlError) {
+    return {
+      stage, kind: 'stitch', operation: 'hosted-url-validation',
+      reason: error.reason, stitchHost: error.stitchHost, pathDepth: error.pathDepth,
+    }
+  }
   if (error instanceof StitchError) {
     const path = error.operation
     const operation = path === '/api/v1/token' ? 'token' :
       path === '/api/v1/payment-links' ? 'payment-links' :
       path.startsWith('/api/v1/payment-links/') ? 'payment-link-details' :
       path.startsWith('/api/v1/payment/') ? 'payment-details' :
-      path === 'checkout URL validation' ? 'hosted-url-validation' :
       path === 'response format' ? 'invalid-json' :
       path === 'more than one link matched the order' ? 'multiple-links' : 'unknown'
     return { stage, kind: 'stitch', operation, upstreamStatus: error.status || null }
@@ -146,9 +152,10 @@ export default async (request: Request, context: Context) => {
       }, 409)
     }
     stage = 'hosted-url'
+    const checkoutUrl = stitchHostedUrl(link.link, config.returnUrl, config.checkoutOrigin)
     return reply({
       reference: order.reference, gateway: 'stitch', method: 'GET',
-      action: stitchHostedUrl(link.link, config.returnUrl), totalCents: order.totalCents,
+      action: checkoutUrl.href, checkoutOrigin: checkoutUrl.origin, totalCents: order.totalCents,
     })
   } catch (error) {
     if (error instanceof CheckoutError) return reply({ error: error.message }, error.status)

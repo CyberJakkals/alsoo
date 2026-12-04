@@ -79,6 +79,7 @@ export function stitchConfig(deployContext?: string) {
     clientId,
     clientSecret: read('STITCH_CLIENT_SECRET'),
     webhookSecret: read('STITCH_WEBHOOK_SECRET'),
+    checkoutOrigin: read('STITCH_CHECKOUT_ORIGIN'),
     sandbox,
     modeAllowed: sandbox ? requestedMode === 'test' :
       requestedMode === 'live' && deployContext === 'production',

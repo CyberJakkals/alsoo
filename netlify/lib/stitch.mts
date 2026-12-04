@@ -1,9 +1,10 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { z } from 'zod'
+import { parseStitchHostedUrl, STITCH_EXPRESS_ORIGIN } from '../../src/lib/stitch-url.ts'
 import type { stitchConfig } from './env.mts'
 
 type Credentials = Pick<ReturnType<typeof stitchConfig>, 'clientId' | 'clientSecret'>
-const EXPRESS = 'https://express.stitch.money'
+const EXPRESS = STITCH_EXPRESS_ORIGIN
 export const LINK_LIFETIME_MS = 30 * 60 * 1000
 const id = z.string().min(1).max(200)
 const cents = z.number().int().min(100)
@@ -48,15 +49,11 @@ export class StitchError extends Error {
 }
 
 /** The only URLs we send shoppers to are URLs returned by Express itself. */
-export function stitchHostedUrl(link: string, returnUrl: string): string {
-  const url = new URL(link)
-  if (url.origin !== EXPRESS || url.username || url.password ||
-    !/^\/[A-Za-z0-9_-]+\/?$/.test(url.pathname)) {
-    throw new StitchError('checkout URL validation')
-  }
+export function stitchHostedUrl(link: string, returnUrl: string, additionalOrigin = ''): URL {
+  const url = parseStitchHostedUrl(link, additionalOrigin)
   url.hash = ''
   if (returnUrl) url.searchParams.set('redirect_url', returnUrl)
-  return url.href
+  return url
 }
 
 export interface StitchCreateInput {

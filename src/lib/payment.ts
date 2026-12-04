@@ -20,6 +20,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { parseStitchHostedUrl } from './stitch-url'
 
 export interface Handoff {
   reference: string
@@ -32,18 +33,16 @@ export interface Handoff {
 /** Validate the off-site destination before saving the order or navigating. */
 export function parseHandoff(body: unknown): Handoff {
   if (!body || typeof body !== 'object') throw new Error('Missing payment instructions')
-  const { reference, totalCents, gateway, method, action } = body as Record<string, unknown>
+  const { reference, totalCents, gateway, method, action, checkoutOrigin } = body as Record<string, unknown>
   if (
     typeof reference !== 'string' || !/^ALS-[A-Z0-9]{6}$/.test(reference) ||
     typeof totalCents !== 'number' || !Number.isSafeInteger(totalCents) || totalCents <= 0 ||
     typeof action !== 'string'
   ) throw new Error('Invalid payment instructions')
 
-  const url = new URL(action)
-  if (url.protocol !== 'https:' || url.username || url.password || url.port) {
-    throw new Error('Invalid payment URL')
-  }
-  if (gateway === 'stitch' && method === 'GET' && url.origin === 'https://express.stitch.money') {
+  if (gateway === 'stitch' && method === 'GET') {
+    const url = parseStitchHostedUrl(action, typeof checkoutOrigin === 'string' ? checkoutOrigin : '')
+    if (checkoutOrigin !== undefined && checkoutOrigin !== url.origin) throw new Error('Unexpected checkout origin')
     return { reference, totalCents, gateway, method, action: url.href }
   }
   throw new Error('Unknown payment destination')

@@ -43,6 +43,7 @@ or changing variables. Keep live secrets out of previews and local tooling.
 | `STITCH_CLIENT_SECRET` | Matching Express client secret. Treat this as secret. |
 | `STITCH_WEBHOOK_SECRET` | The `whsec_…` signing secret from registering the corresponding webhook. Treat this as secret. |
 | `STITCH_SITE_URL` | The exact HTTPS origin only, e.g. `https://alsoo.co.za`. Set this explicitly on previews/test sites; production otherwise uses Netlify's primary `URL`. |
+| `STITCH_CHECKOUT_ORIGIN` | Leave unset normally. Only if Stitch gives you a checkout link on another verified `*.stitch.money` hostname, put its HTTPS origin here, without a path. This is the provider's host, not the ALSOO return URL. |
 
 Keep your existing Bob Go values if you use automatic fulfilment. Without a
 Bob Go key, payment still confirms normally and you can fulfil manually.
