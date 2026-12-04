@@ -3,12 +3,12 @@
  *
  * The one page on the site that has to survive being left and returned to.
  * Everything here is written around that: the bag and the address are in
- * localStorage, the order keeps its reference across attempts, and every way
- * a browser can come back into this page resets the pay button.
+ * localStorage, the latest order reference is saved, and every way a browser
+ * can come back into this page resets the pay button.
  */
 
 import { useEffect, useState } from 'react'
-import { Link, createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { ArrowRight, Lock, RotateCcw, ShieldCheck } from 'lucide-react'
 import { Field } from '@/components/Field'
 import { OrderSummary } from '@/components/OrderSummary'
@@ -21,11 +21,11 @@ import { storefront } from '@/config/storefront'
 import { useStorefront } from '@/lib/storefront'
 
 interface CheckoutSearch {
-  /** Set by Payfast's cancel URL, so we can say what happened. */
+  /** A browser return hint only, not proof of cancellation or failure. */
   cancelled?: string
 }
 
-/** What `/api/payments/config` reports back about Payfast. */
+/** What `/api/payments/config` reports back about the active gateway. */
 interface GatewayOption {
   id: string
   name: string
@@ -65,16 +65,17 @@ export const Route = createFileRoute('/checkout')({
 
 function Checkout() {
   const { cancelled } = Route.useSearch()
+  const navigate = useNavigate()
   const { lines, subtotal, shipping, total, ready, pending, setPending } = useCart()
   const { closed } = useStorefront()
   const [values, update, formReady] = useStickyForm(FORM_KEY, EMPTY)
   const { state, error, stalled, start, retry, setError } = usePaymentHandoff()
 
   /** `null` while we are still asking. */
-  const [payfast, setPayfast] = useState<GatewayOption | null>(null)
+  const [gateway, setGateway] = useState<GatewayOption | null>(null)
   const [asked, setAsked] = useState(false)
 
-  // Whether Payfast has working credentials is a server-side fact, so ask
+  // Whether payment is configured is a server-side fact, so ask
   // rather than assume, and say so plainly if the answer is no.
   useEffect(() => {
     if (closed) {
@@ -87,7 +88,7 @@ function Checkout() {
       .then((response) => (response.ok ? response.json() : null))
       .then((body: { gateways?: Array<GatewayOption> } | null) => {
         if (!live) return
-        setPayfast(body?.gateways?.find((option) => option.id === 'payfast') ?? null)
+        setGateway(body?.gateways?.[0] ?? null)
         setAsked(true)
       })
       .catch(() => {
@@ -99,15 +100,11 @@ function Checkout() {
     }
   }, [closed])
 
-  const nothingAvailable = asked && !payfast?.available
+  const nothingAvailable = asked && !gateway?.available
   const busy = state === 'starting' || state === 'leaving'
   const empty = ready && lines.length === 0
 
-  /**
-   * A pending order is only worth resuming while the bag still matches it.
-   * If someone edited the bag after bailing out, the reference is reused but
-   * the order is repriced server-side, so this is a message, not a lock.
-   */
+  // The server decides if an existing payment link can be used again.
   const resumable = pending && !empty ? pending : null
 
   async function pay() {
@@ -120,7 +117,6 @@ function Checkout() {
     }
     await start(
       {
-        reference: pending?.reference ?? null,
         items: lines.map((line) => ({ sku: line.sku, qty: line.qty })),
         customer: values,
       },
@@ -131,6 +127,7 @@ function Checkout() {
           gateway: handoff.gateway,
           startedAt: Date.now(),
         }),
+      (reference) => void navigate({ to: '/order/$reference', params: { reference } }),
     )
   }
 
@@ -141,8 +138,8 @@ function Checkout() {
           <p className="u-label enter-fade text-ink-soft">Almost there</p>
           <h1 className="u-display u-d1 enter mt-4">Checkout</h1>
           <p className="u-lede enter mt-5 max-w-xl" style={{ animationDelay: '120ms' }}>
-            Tell us where it is going, then pay securely through Payfast.
-            Nothing about your card ever touches our servers.
+            Tell us where it is going, then continue to secure payment.
+            We never see or store your card details.
           </p>
         </div>
       </header>
@@ -178,7 +175,7 @@ function Checkout() {
               <h2 className="u-display u-d3">Your bag is empty.</h2>
               <p className="u-lede mx-auto mt-3 max-w-md">
                 {cancelled
-                  ? 'That payment was cancelled and nothing was charged. Add something back in whenever you are ready.'
+                  ? 'You returned from payment. If you already paid, check your order status before trying again.'
                   : 'Pick a function, pick a flavour, pick a format. We will keep it here while you decide.'}
               </p>
               <Link to="/shop" search={{ format: 'premixed' }} className="btn mt-8">
@@ -191,28 +188,29 @@ function Checkout() {
               {/* ── Delivery details ─────────────────────────────────── */}
               <div>
                 {cancelled ? (
-                  <Notice tone="quiet" title="That payment was cancelled.">
-                    Nothing was charged and nothing was lost. Your bag and your
-                    details are exactly as you left them — pay again below when
-                    you are ready.
+                  <Notice tone="quiet" title="You returned from payment.">
+                    Your bag and delivery details are still here. If you already paid,{' '}
+                    <Link to="/order/$reference" params={{ reference: cancelled }} className="link-draw">
+                      check the order status
+                    </Link>{' '}
+                    before trying again.
                   </Notice>
                 ) : null}
 
                 {resumable && !cancelled ? (
                   <Notice
                     tone="quiet"
-                    title={`Order ${resumable.reference} is waiting on payment.`}
+                    title={`Your last checkout: ${resumable.reference}`}
                   >
-                    We kept it open for you. Paying below finishes that same
-                    order rather than starting a second one.{' '}
+                    Already paid?{' '}
                     <Link
                       to="/order/$reference"
                       params={{ reference: resumable.reference }}
                       className="link-draw"
                     >
-                      Check its status
+                      Check your order status
                     </Link>
-                    .
+                    {' '}before trying again.
                   </Notice>
                 ) : null}
 
@@ -393,18 +391,16 @@ function Checkout() {
                     ) : (
                       <div className="mt-5 border border-line bg-paper p-4">
                         <p className="u-label-tight text-ink">
-                          {payfast?.name ?? 'Payfast'}
-                          {payfast?.sandbox ? (
+                          {gateway?.name ?? 'Secure online payment'}
+                          {gateway?.sandbox ? (
                             <span className="ml-2 normal-case tracking-normal text-ink-faint">
                               (test mode)
                             </span>
                           ) : null}
                         </p>
                         <p className="mt-1.5 text-[0.8125rem] leading-relaxed text-ink-soft">
-                          {payfast?.blurb ??
-                            'Card, Instant EFT, SnapScan, Mobicred and more.'}{' '}
-                          You will finish paying on Payfast and come straight
-                          back here.
+                          {gateway?.blurb}{' '}
+                          You will finish paying on the payment provider’s secure page.
                         </p>
                       </div>
                     )}
@@ -438,7 +434,7 @@ function Checkout() {
                     <button
                       type="submit"
                       className="btn mt-6 w-full"
-                      disabled={busy || nothingAvailable || !formReady}
+                      disabled={busy || !gateway?.available || !formReady}
                     >
                       <Lock size={14} strokeWidth={2.2} aria-hidden="true" />
                       {busy
@@ -453,9 +449,8 @@ function Checkout() {
                         aria-hidden="true"
                         className="mt-[0.15em] shrink-0"
                       />
-                      Your card details are entered on Payfast's own secure
-                      page and never touch our servers. If you change your mind
-                      and press back, nothing is charged and nothing is lost.
+                      Your card details are entered on the payment provider’s
+                      secure page and never touch our servers.
                     </p>
                   </div>
                 </form>

@@ -70,7 +70,7 @@ export default async (request: Request, context: Context) => {
 
   try {
     const order = await findOrder(reference)
-    if (!order) {
+    if (!order || order.gateway !== 'payfast') {
       console.warn('Payfast ITN for an unknown order', { reference })
       return new Response('OK', { status: 200 })
     }

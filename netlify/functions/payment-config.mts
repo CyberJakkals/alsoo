@@ -2,17 +2,16 @@
  * GET /api/payments/config — whether payment is actually usable.
  *
  * The checkout asks this before it offers to take money, so a site whose
- * Payfast credentials are missing says so plainly instead of presenting a
- * button that dead-ends at the gateway. Nothing secret is returned: only
- * whether it is configured, and whether it is pointed at the sandbox.
+ * Stitch credentials are missing says so plainly instead of presenting a
+ * button that dead-ends at the gateway. Only public availability is returned.
  */
 
-import type { Config } from '@netlify/functions'
-import { payfastConfig, payfastReady, storefrontClosed } from '../lib/env.mts'
+import type { Config, Context } from '@netlify/functions'
+import { stitchConfig, stitchReady, storefrontClosed } from '../lib/env.mts'
 import { commerce } from '../../src/config/site'
 
-export default async () => {
-  const payfast = payfastConfig()
+export default async (_request: Request, context: Context) => {
+  const stitch = stitchConfig(context?.deploy?.context)
   const closed = storefrontClosed()
 
   return Response.json(
@@ -21,11 +20,11 @@ export default async () => {
       storefrontClosed: closed,
       gateways: [
         {
-          id: 'payfast',
-          name: 'Payfast',
-          blurb: 'Card, Instant EFT, SnapScan, Mobicred and more.',
-          available: !closed && payfastReady(payfast),
-          sandbox: payfast.sandbox,
+          id: 'stitch',
+          name: 'Stitch Express',
+          blurb: 'Choose from the payment methods available on Stitch’s secure checkout.',
+          available: !closed && stitchReady(stitch) && Boolean(stitch.returnUrl),
+          sandbox: stitch.sandbox,
         },
       ],
     },

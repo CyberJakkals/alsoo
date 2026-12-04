@@ -8,7 +8,7 @@
  * month cannot resurrect last month's prices, and a SKU we have withdrawn
  * simply drops out.
  *
- * The bag survives leaving the site. Paying happens on Payfast's own domain,
+ * The bag survives leaving the site. Paying happens on Stitch’s own domain,
  * which means every single customer leaves mid-purchase, and some of
  * them come back with the browser's back button. Persisting to localStorage —
  * and clearing it only once an order is confirmed paid — is what makes that a

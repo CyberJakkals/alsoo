@@ -28,8 +28,7 @@ export const orders = pgTable(
     /** `pending` → `paid` | `failed` | `cancelled`. */
     status: text().notNull().default('pending'),
 
-    /** `payfast` — the only gateway. Recorded per order anyway, so a second
-     *  one can be added later without a migration or a backfill. */
+    /** stitch, stitch-test, or the legacy payfast gateway. */
     gateway: text(),
 
     currency: text().notNull().default('ZAR'),
@@ -53,6 +52,8 @@ export const orders = pgTable(
 
     /** The gateway's own identifier, once it tells us one. */
     gatewayReference: text('gateway_reference'),
+    /** Private browser attempt key; at most one hosted link is created for it. */
+    stitchCheckoutKey: text('stitch_checkout_key').unique(),
     /** How many times a payment was started for this order. A back-button
      *  round trip bumps this instead of creating a second order. */
     attempts: integer().notNull().default(0),
@@ -73,6 +74,7 @@ export const orders = pgTable(
   },
   (table) => [
     index('orders_status_idx').on(table.status),
+    index('orders_gateway_reference_idx').on(table.gateway, table.gatewayReference),
     // The retry sweep asks for paid orders that have not reached Bob Go.
     index('orders_bobgo_pending_idx').on(table.status, table.bobgoSyncedAt),
   ],

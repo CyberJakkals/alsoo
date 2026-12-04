@@ -1,9 +1,9 @@
 /**
- * Handing the customer over to Payfast, and getting them back.
+ * Handing the customer over to hosted checkout, and getting them back.
  *
- * Payfast is off-site, so paying always means leaving alsoo.co.za. That makes
+ * Paying always means leaving alsoo.co.za. That makes
  * the return trip a first-class part of the flow rather than an edge case, and
- * it is where naive checkouts break: the customer taps back out of Payfast,
+ * it is where naive checkouts break: the customer taps back out of Stitch,
  * the browser restores the page from its back/forward cache exactly as it was
  * — mid-redirect, spinner still turning, button still disabled — and they are
  * stuck on a dead screen with no way to try again.
@@ -15,24 +15,64 @@
  *     and the back button fires `popstate`. All three unstick it.
  *   · a timeout unsticks it anyway, in case a redirect was blocked outright,
  *     and offers a link the customer can click themselves.
- *   · the bag and the delivery address live in localStorage, and the order
- *     keeps its reference, so trying again resumes rather than restarts.
+ *   · the bag and the delivery address live in localStorage, and the server
+ *     receives the private attempt key so it can decide whether to resume.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 export interface Handoff {
   reference: string
-  gateway: string
-  action: string
-  fields?: Record<string, string>
   totalCents: number
+  gateway: 'stitch'
+  method: 'GET'
+  action: string
+}
+
+/** Validate the off-site destination before saving the order or navigating. */
+export function parseHandoff(body: unknown): Handoff {
+  if (!body || typeof body !== 'object') throw new Error('Missing payment instructions')
+  const { reference, totalCents, gateway, method, action } = body as Record<string, unknown>
+  if (
+    typeof reference !== 'string' || !/^ALS-[A-Z0-9]{6}$/.test(reference) ||
+    typeof totalCents !== 'number' || !Number.isSafeInteger(totalCents) || totalCents <= 0 ||
+    typeof action !== 'string'
+  ) throw new Error('Invalid payment instructions')
+
+  const url = new URL(action)
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) {
+    throw new Error('Invalid payment URL')
+  }
+  if (gateway === 'stitch' && method === 'GET' && url.origin === 'https://express.stitch.money') {
+    return { reference, totalCents, gateway, method, action: url.href }
+  }
+  throw new Error('Unknown payment destination')
 }
 
 export interface CheckoutRequest {
-  reference?: string | null
   items: Array<{ sku: string; qty: number }>
   customer: Record<string, string>
+}
+
+const ATTEMPT_KEY = 'alsoo.stitch-attempt.v1'
+let currentAttempt: string | null = null
+
+function getAttempt(): string {
+  try {
+    const saved = window.localStorage.getItem(ATTEMPT_KEY)
+    if (saved && /^[a-f0-9-]{36}$/i.test(saved)) {
+      currentAttempt = saved
+      return saved
+    }
+  } catch { /* storage may be unavailable */ }
+  currentAttempt ??= crypto.randomUUID()
+  try { window.localStorage.setItem(ATTEMPT_KEY, currentAttempt) } catch { /* same-tab fallback */ }
+  return currentAttempt
+}
+
+export function forgetStitchAttempt() {
+  currentAttempt = null
+  try { window.localStorage.removeItem(ATTEMPT_KEY) } catch { /* storage may be unavailable */ }
 }
 
 export type HandoffState = 'idle' | 'starting' | 'leaving' | 'error'
@@ -40,27 +80,8 @@ export type HandoffState = 'idle' | 'starting' | 'leaving' | 'error'
 /** How long to wait for the browser to actually leave before offering a link. */
 const LEAVE_TIMEOUT_MS = 9000
 
-/**
- * Sends the customer to Payfast.
- *
- * A real form POST rather than a query string: the browser records it as an
- * ordinary navigation, so pressing back returns to the checkout as a plain GET
- * with no "confirm resubmission" dialog in the way.
- */
 function leaveFor(handoff: Handoff) {
-  const form = document.createElement('form')
-  form.method = 'POST'
-  form.action = handoff.action
-  form.hidden = true
-  for (const [name, value] of Object.entries(handoff.fields ?? {})) {
-    const input = document.createElement('input')
-    input.type = 'hidden'
-    input.name = name
-    input.value = value
-    form.appendChild(input)
-  }
-  document.body.appendChild(form)
-  form.submit()
+  window.location.assign(handoff.action)
 }
 
 export function usePaymentHandoff() {
@@ -69,6 +90,7 @@ export function usePaymentHandoff() {
   /** Set when the redirect did not take. Renders a link the customer can use. */
   const [stalled, setStalled] = useState<Handoff | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const requesting = useRef(false)
 
   const unstick = useCallback(() => {
     if (timer.current) {
@@ -76,6 +98,26 @@ export function usePaymentHandoff() {
       timer.current = null
     }
     setState((current) => (current === 'idle' || current === 'error' ? current : 'idle'))
+  }, [])
+
+  const open = useCallback((handoff: Handoff) => {
+    if (timer.current) clearTimeout(timer.current)
+    setStalled(null)
+    setState('leaving')
+    timer.current = setTimeout(() => {
+      timer.current = null
+      setStalled(handoff)
+      setState('idle')
+    }, LEAVE_TIMEOUT_MS)
+
+    try {
+      leaveFor(handoff)
+    } catch {
+      clearTimeout(timer.current)
+      timer.current = null
+      setStalled(handoff)
+      setState('idle')
+    }
   }, [])
 
   useEffect(() => {
@@ -101,60 +143,61 @@ export function usePaymentHandoff() {
     async (
       request: CheckoutRequest,
       onHandoff?: (handoff: Handoff) => void,
+      onPaid?: (reference: string) => void,
     ): Promise<Handoff | null> => {
+      if (requesting.current) return null
+      requesting.current = true
       setError(null)
       setStalled(null)
       setState('starting')
 
       let handoff: Handoff
       try {
+        const attempt = getAttempt()
         const response = await fetch('/api/checkout', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(request),
+          body: JSON.stringify({ ...request, attempt }),
         })
-        const body = (await response.json().catch(() => ({}))) as
-          | Handoff
-          | { error?: string }
+        const body: unknown = await response.json().catch(() => null)
 
         if (!response.ok) {
+          if (response.status === 410 && body && typeof body === 'object' &&
+            'status' in body && body.status === 'closed' && getAttempt() === attempt) forgetStitchAttempt()
           const message =
-            ('error' in body && body.error) ||
-            'We could not start your payment. Please try again.'
+            body && typeof body === 'object' && 'error' in body && typeof body.error === 'string'
+              ? body.error
+              : 'We could not start your payment. Please try again.'
           setError(message)
           setState('error')
           return null
         }
-        handoff = body as Handoff
+        if (body && typeof body === 'object' && 'status' in body && body.status === 'paid' &&
+          'reference' in body && typeof body.reference === 'string' && /^ALS-[A-Z0-9]{6}$/.test(body.reference)) {
+          if (getAttempt() === attempt) forgetStitchAttempt()
+          setState('idle')
+          onPaid?.(body.reference)
+          return null
+        }
+        handoff = parseHandoff(body)
       } catch {
-        setError('We could not reach the payment service. Check your connection and try again.')
+        setError('We could not open secure payment. Please try again.')
         setState('error')
         return null
+      } finally {
+        requesting.current = false
       }
 
-      // Recorded before leaving, so a customer who comes back is resuming this
-      // order rather than opening a second one.
+      // Recorded before leaving, so we can look up the order on return.
       onHandoff?.(handoff)
 
-      setState('leaving')
-      timer.current = setTimeout(() => {
-        setStalled(handoff)
-        setState('idle')
-      }, LEAVE_TIMEOUT_MS)
-
-      leaveFor(handoff)
+      open(handoff)
       return handoff
     },
-    [],
+    [open],
   )
 
-  const retry = useCallback((handoff: Handoff) => {
-    setStalled(null)
-    setState('leaving')
-    leaveFor(handoff)
-  }, [])
-
-  return { state, error, stalled, start, retry, reset: unstick, setError }
+  return { state, error, stalled, start, retry: open, reset: unstick, setError }
 }
 
 /**

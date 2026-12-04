@@ -6,7 +6,8 @@
  * a price in the DOM changes nothing about what gets charged.
  */
 
-import { and, eq, isNull, lt } from 'drizzle-orm'
+import { randomInt } from 'node:crypto'
+import { and, eq, isNull, lt, ne, or } from 'drizzle-orm'
 import { db } from '../../db/index'
 import { orderItems, orders, paymentEvents } from '../../db/schema'
 import { commerce } from '../../src/config/site'
@@ -147,7 +148,7 @@ const ALPHABET = 'ACDEFGHJKLMNPQRTUVWXY2346789'
 export function generateReference(): string {
   let out = ''
   for (let i = 0; i < 6; i += 1) {
-    out += ALPHABET[Math.floor(Math.random() * ALPHABET.length)]
+    out += ALPHABET[randomInt(ALPHABET.length)]
   }
   return `ALS-${out}`
 }
@@ -168,116 +169,6 @@ export async function findOrderItems(orderId: number) {
 }
 
 /* ── Writes ───────────────────────────────────────────────────────────────── */
-
-/**
- * Creates a pending order, or refreshes the one already in flight.
- *
- * The second case is the whole point. Someone who reaches Payfast, changes
- * their mind and hits back arrives at a checkout that still holds their bag
- * and their address. Starting payment again reuses this row — same reference,
- * fresh amounts — instead of leaving a trail of half-finished orders that make
- * the takings impossible to reconcile.
- */
-export async function upsertPendingOrder(options: {
-  reference?: string | null
-  customer: CustomerInput
-  cart: PricedCart
-}) {
-  const { customer, cart } = options
-
-  if (options.reference) {
-    const existing = await findOrder(options.reference)
-    if (existing && existing.status === 'pending') {
-      const [updated] = await db
-        .update(orders)
-        .set({
-          customerName: customer.name,
-          customerEmail: customer.email,
-          customerPhone: customer.phone || null,
-          shipLine1: customer.line1,
-          shipLine2: customer.line2 || null,
-          shipSuburb: customer.suburb,
-          shipCity: customer.city,
-          shipProvince: customer.province,
-          shipPostalCode: customer.postalCode,
-          notes: customer.notes || null,
-          subtotalCents: cart.subtotalCents,
-          shippingCents: cart.shippingCents,
-          totalCents: cart.totalCents,
-          attempts: existing.attempts + 1,
-          updatedAt: new Date(),
-        })
-        .where(eq(orders.id, existing.id))
-        .returning()
-
-      // The bag may well have changed while they were away.
-      await db.delete(orderItems).where(eq(orderItems.orderId, existing.id))
-      await insertItems(existing.id, cart.lines)
-      return updated!
-    }
-
-    if (existing && existing.status === 'paid') {
-      throw new CheckoutError('This order has already been paid for.', 409)
-    }
-  }
-
-  // Six random characters collide about never, but a retry is cheap insurance.
-  let lastError: unknown
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    try {
-      const [created] = await db
-        .insert(orders)
-        .values({
-          reference: generateReference(),
-          status: 'pending',
-          subtotalCents: cart.subtotalCents,
-          shippingCents: cart.shippingCents,
-          totalCents: cart.totalCents,
-          customerName: customer.name,
-          customerEmail: customer.email,
-          customerPhone: customer.phone || null,
-          shipLine1: customer.line1,
-          shipLine2: customer.line2 || null,
-          shipSuburb: customer.suburb,
-          shipCity: customer.city,
-          shipProvince: customer.province,
-          shipPostalCode: customer.postalCode,
-          notes: customer.notes || null,
-          attempts: 1,
-        })
-        .returning()
-      await insertItems(created!.id, cart.lines)
-      return created!
-    } catch (error) {
-      lastError = error
-    }
-  }
-  throw lastError instanceof Error
-    ? lastError
-    : new CheckoutError('Could not start this order.', 500)
-}
-
-async function insertItems(orderId: number, lines: Array<PricedLine>) {
-  await db.insert(orderItems).values(
-    lines.map((line) => ({
-      orderId,
-      sku: line.sku,
-      kind: line.kind,
-      name: line.name,
-      variant: line.variant,
-      unitPriceCents: line.unitPriceCents,
-      quantity: line.quantity,
-      lineTotalCents: line.lineTotalCents,
-    })),
-  )
-}
-
-export async function setOrderGateway(orderId: number, gateway: string) {
-  await db
-    .update(orders)
-    .set({ gateway, updatedAt: new Date() })
-    .where(eq(orders.id, orderId))
-}
 
 /**
  * Applies a verified gateway result.
@@ -345,13 +236,6 @@ export async function recordPaymentEvent(options: {
   }
 }
 
-/** One line of plain text describing the bag, for the gateway's own records. */
-export function describeCart(cart: PricedCart): string {
-  return cart.lines
-    .map((line) => `${line.quantity} × ${line.name} (${line.variant})`)
-    .join(', ')
-}
-
 /* ── Bob Go fulfilment ────────────────────────────────────────────────────── */
 
 /**
@@ -373,7 +257,7 @@ export async function syncOrderToBobgo(orderId: number): Promise<boolean> {
 
   const [order] = await db.select().from(orders).where(eq(orders.id, orderId)).limit(1)
   if (!order) return false
-  if (order.status !== 'paid') return false
+  if (order.status !== 'paid' || order.gateway === 'stitch-test') return false
   // Already there. Pushing again would open a second order to fulfil.
   if (order.bobgoOrderId) return true
 
@@ -424,6 +308,7 @@ export async function findUnsyncedPaidOrders(limit = 20) {
     .where(
       and(
         eq(orders.status, 'paid'),
+        or(isNull(orders.gateway), ne(orders.gateway, 'stitch-test')),
         isNull(orders.bobgoOrderId),
         lt(orders.paidAt, cutoff),
       ),

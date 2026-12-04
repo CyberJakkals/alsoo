@@ -21,17 +21,16 @@ A twelve-page site built around the supplied brand photography:
   and five bundles, all buyable
 - **Product pages** — one per function-and-format pairing, with a flavour
   switcher and an add-to-bag button per flavour
-- **Checkout** — bag, delivery address, and payment via Payfast
-- **Order confirmation** — polls the order until Payfast confirms it
+- **Checkout** — bag, delivery address, and payment via Stitch Express
+- **Order confirmation** — reads the server-verified result
 - **Our Formats**, **Ingredients**, **Process** — the story pages
 - **Hospitality & Events** — the trade offer, with its own enquiry form
 - **FAQs** — grouped, with structured data for search engines
 - **Contact** and **Policies** — shipping and returns, privacy, terms
 
-Selling happens here, on this site. Card details never do: Payfast is off-site,
-so the customer pays on Payfast's own page and comes back. Orders live in a
-Netlify Database (Postgres, via Drizzle) and are only marked paid by a verified
-server-to-server notification, never by the browser's redirect. A paid order is
+Card details are entered on Stitch Express, not on this site. Orders live in
+Netlify Database (Postgres, via Drizzle) and are only marked paid after
+server-side verification with Stitch, never by the browser's redirect. A paid live order is
 then pushed to **Bob Go**, so it turns up under Orders in the Bob Go portal with
 the delivery address already on it, ready to be fulfilled by hand.
 
@@ -46,7 +45,7 @@ the delivery address already on it, ready to be fulfilled by hand.
 - [Drizzle ORM](https://orm.drizzle.team) on
   [Netlify Database](https://docs.netlify.com/build/data-and-storage/netlify-db/)
   (managed Postgres) for orders
-- [Payfast](https://developers.payfast.co.za) for payments
+- [Stitch Express](https://express.stitch.money/api-docs) for new payments
 - [Bob Go](https://www.bobgo.co.za) for shipping and fulfilment
 - Netlify — hosting, [Functions](https://docs.netlify.com/build/functions/overview/)
   for the shop API, [Forms](https://docs.netlify.com/forms/setup/) for the
@@ -79,6 +78,9 @@ netlify dev
 npm run build    # production build to dist/
 ```
 
+After `pnpm install --frozen-lockfile`, run `node tests/stitch-flow.mjs` for a
+network-free checkout and webhook test with embedded Postgres.
+
 ## Making changes
 
 Most content edits do not need you to touch a component:
@@ -104,17 +106,10 @@ See [AGENTS.md](./AGENTS.md) for architecture notes and conventions.
 
 ## Payments
 
-Payfast is the only gateway. Its credentials are read from environment
-variables at request time, and if they are missing the checkout says so plainly
-instead of dead-ending at the gateway — a missing variable degrades the site
-rather than breaking it.
-
-| Variable | |
-|----------|--|
-| `PAYFAST_MERCHANT_ID` | required |
-| `PAYFAST_MERCHANT_KEY` | required |
-| `PAYFAST_PASSPHRASE` | required — the salt passphrase from the Payfast dashboard |
-| `PAYFAST_SANDBOX` | optional — `true` to point at Payfast's sandbox |
+New payments use **Stitch Express** only. Missing or mismatched credentials
+disable online checkout without affecting the rest of the site or its forms.
+See [STITCH-SETUP.md](./STITCH-SETUP.md) for the Netlify variables, return and
+webhook URL, test plan, and PayFast wind-down.
 
 ### Temporarily closing purchasing
 
@@ -132,16 +127,6 @@ ensures the very first rendered frame already matches the new state. Existing
 paid orders, order confirmations, contact forms and general browsing are not
 affected by this switch.
 
-Set the Payfast variables under *Project configuration → Environment
-variables* in Netlify. The functions read the credentials per request.
-
-Then point the Payfast ITN URL at this site, under *Settings → Integration* in
-the Payfast dashboard:
-
-```
-https://alsoo.co.za/api/payments/payfast/notify
-```
-
 Prices are edited in `src/data/products.ts`, in cents, and are re-read
 server-side for every order. The browser only ever sends SKU codes and
 quantities, so a tampered bag cannot change what someone is charged.
@@ -151,7 +136,7 @@ quantities, so a tampered bag cannot change what someone is charged.
 Orders are shipped by hand from the [Bob Go](https://www.bobgo.co.za) portal.
 The site does not book couriers or quote live rates — delivery is the flat fee
 in `src/config/site.ts`. What it does do is put the order in front of you: once
-Payfast confirms payment, the order is created in Bob Go with the customer,
+Stitch confirms a live payment, the order is created in Bob Go with the customer,
 their address and the line items already filled in, so fulfilling it is picking
 a courier and printing a label.
 
@@ -164,8 +149,8 @@ a courier and printing a label.
 Without a key the push is skipped with a warning and **the payment still
 completes**. Fulfilment never gets to fail a sale. If a push does fail, the
 reason is written to `orders.bobgo_error` and a scheduled function
-(`netlify/functions/bobgo-sync.mts`, every 15 minutes) retries every paid order
-that has not reached Bob Go yet.
+(`netlify/functions/bobgo-sync.mts`, every 15 minutes) retries paid live
+orders that have not reached Bob Go yet. Stitch test orders never sync.
 
 Suburb is a required field at checkout because Bob Go takes it as `local_area`,
 and South African couriers rate and route on it.

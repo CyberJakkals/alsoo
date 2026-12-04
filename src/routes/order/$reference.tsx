@@ -14,6 +14,7 @@ import { Wordmark } from '@/components/Wordmark'
 import { seo } from '@/lib/seo'
 import { formatZar } from '@/lib/money'
 import { useCart } from '@/lib/cart'
+import { forgetStitchAttempt } from '@/lib/payment'
 import { site } from '@/config/site'
 
 interface OrderItem {
@@ -55,7 +56,7 @@ export const Route = createFileRoute('/order/$reference')({
 
 function OrderPage() {
   const { reference } = Route.useParams()
-  const { clear, pending, setPending } = useCart()
+  const { clear, pending, setPending, lines, ready } = useCart()
 
   const [order, setOrder] = useState<OrderView | null>(null)
   const [missing, setMissing] = useState(false)
@@ -108,12 +109,18 @@ function OrderPage() {
 
   // Empty the bag exactly once, and only against a confirmed payment.
   useEffect(() => {
-    if (order?.status === 'paid' && !cleared.current) {
+    if (!ready || order?.status !== 'paid' || cleared.current) return
+    if (pending?.reference === order.reference) {
       cleared.current = true
-      clear()
-      if (pending?.reference === order.reference) setPending(null)
+      if (lines.length === order.items.length && order.items.every((item) =>
+        lines.some((line) => line.sku === item.sku && line.qty === item.quantity),
+      )) clear()
+      setPending(null)
     }
-  }, [order, clear, pending, setPending])
+    if (order.gateway === 'stitch' || order.gateway === 'stitch-test') {
+      if (pending?.reference === order.reference) forgetStitchAttempt()
+    }
+  }, [order, clear, pending, setPending, lines, ready])
 
   if (missing) {
     return (
@@ -143,7 +150,7 @@ function OrderPage() {
         icon={<CheckCircle2 size={22} strokeWidth={1.8} aria-hidden="true" />}
         kicker={`Order ${reference} · Paid`}
         title="Thank you. That is your coffee sorted."
-        lede={`We have your payment and your address in ${order?.shipCity}. A confirmation is on its way to your inbox, and we will be in touch the moment it ships.`}
+        lede={`We have confirmed your payment and saved your delivery details for ${order?.shipCity}. Keep reference ${reference} for your records.`}
       >
         {order ? <Lines order={order} /> : null}
         <div className="mt-8 flex flex-wrap gap-3">
@@ -203,11 +210,11 @@ function OrderPage() {
     <Shell
       icon={<Clock size={22} strokeWidth={1.8} aria-hidden="true" />}
       kicker={`Order ${reference}`}
-      title={settled ? 'Your payment is still settling.' : 'Confirming your payment…'}
+      title={settled ? 'Payment not confirmed yet.' : 'Confirming your payment…'}
       lede={
         settled
-          ? `Some payment methods take a few minutes to confirm. We have your order safe under ${reference} and you will get an email the moment it clears — there is no need to pay again.`
-          : 'This takes a moment. Please do not close this page or press back while we check with the payment gateway.'
+          ? `Some payments take a few minutes to confirm. If you have paid, check this page again or contact us with reference ${reference} before making another payment.`
+          : 'We’re waiting for confirmation from the payment provider. You can return to this page later to check again.'
       }
     >
       {order ? <Lines order={order} /> : null}
@@ -219,10 +226,13 @@ function OrderPage() {
           <Link to="/contact" className="btn btn-ghost">
             Contact us
           </Link>
+          <Link to="/checkout" className="btn btn-ghost">
+            Back to checkout
+          </Link>
         </div>
       ) : (
         <p className="u-label mt-8 text-ink-faint" aria-live="polite">
-          Checking with Payfast…
+          Checking your payment status…
         </p>
       )}
     </Shell>

@@ -1,6 +1,6 @@
 /**
- * Third-party credentials: Payfast for taking the money, Bob Go for shipping
- * the parcel.
+ * Third-party credentials: Stitch Express for checkout, PayFast for historical
+ * callbacks, and Bob Go for shipping the parcel.
  *
  * Each secret is looked up under several plausible names rather than one
  * exact name. The brand set these variables up in the Netlify UI themselves,
@@ -40,7 +40,6 @@ export interface PayfastConfig {
   merchantKey: string
   passphrase: string
   sandbox: boolean
-  processUrl: string
   validateUrl: string
 }
 
@@ -52,13 +51,45 @@ export function payfastConfig(): PayfastConfig {
     merchantKey: read('PAYFAST_MERCHANT_KEY', 'PAYFAST_MERCHANTKEY', 'PAYFAST_KEY'),
     passphrase: read('PAYFAST_PASSPHRASE', 'PAYFAST_SALT_PASSPHRASE', 'PAYFAST_SALT'),
     sandbox,
-    processUrl: `${host}/eng/process`,
     validateUrl: `${host}/eng/query/validate`,
   }
 }
 
 export function payfastReady(config = payfastConfig()): boolean {
   return Boolean(config.merchantId && config.merchantKey)
+}
+
+export const STITCH_RETURN_PATH = '/payment-return'
+
+export function stitchConfig(deployContext?: string) {
+  const clientId = read('STITCH_CLIENT_ID')
+  const sandbox = clientId.startsWith('test-')
+  const requestedMode = read('STITCH_MODE').toLowerCase() || 'test'
+  let origin = ''
+  const site = read('STITCH_SITE_URL') || (sandbox ? read('DEPLOY_PRIME_URL', 'URL') : read('URL'))
+  try {
+    const url = new URL(site)
+    if (url.protocol === 'https:' && !url.username && !url.password && !url.port &&
+      url.pathname === '/' && !url.search && !url.hash) origin = url.origin
+  } catch {
+    // An invalid or missing origin leaves checkout disabled.
+  }
+
+  return {
+    clientId,
+    clientSecret: read('STITCH_CLIENT_SECRET'),
+    webhookSecret: read('STITCH_WEBHOOK_SECRET'),
+    sandbox,
+    modeAllowed: sandbox ? requestedMode === 'test' :
+      requestedMode === 'live' && deployContext === 'production',
+    returnUrl: origin ? origin + STITCH_RETURN_PATH : '',
+    gateway: sandbox ? 'stitch-test' as const : 'stitch' as const,
+  }
+}
+
+export function stitchReady(config = stitchConfig()) {
+  return Boolean(config.modeAllowed && config.clientId && config.clientSecret &&
+    /^whsec_[A-Za-z0-9+/_-]+={0,2}$/.test(config.webhookSecret))
 }
 
 /* ── Bob Go (shipping and fulfilment, not payments) ─────────────────────────
@@ -95,20 +126,3 @@ export function bobgoReady(config = bobgoConfig()): boolean {
   return Boolean(config.apiKey)
 }
 
-/**
- * Absolute origin for building the gateway's return/notify URLs.
- *
- * Taken from the request rather than the environment so deploy previews call
- * back to themselves. Netlify's `URL` is the fallback for callbacks triggered
- * outside a browser request.
- */
-export function siteOrigin(request: Request): string {
-  const forwarded = request.headers.get('x-forwarded-host')
-  const proto = request.headers.get('x-forwarded-proto') ?? 'https'
-  if (forwarded) return `${proto}://${forwarded}`
-  try {
-    return new URL(request.url).origin
-  } catch {
-    return read('URL', 'DEPLOY_PRIME_URL', 'SITE_URL') || 'https://alsoo.co.za'
-  }
-}

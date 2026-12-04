@@ -110,13 +110,13 @@ export const policies: Record<string, Policy> = {
       {
         heading: 'Who else touches it',
         body: [
-          'A few service providers help us operate, and they only ever see what they need to: our payment gateway, Payfast, takes your payment and handles your card details on its own secure page; Bob Go, who we book couriers through, gets your name, contact details and delivery address so your parcel can be collected and delivered; our email provider sends the emails; and our hosting provider runs the site, the order database and the form submissions. Your card number is entered on Payfast\'s page, never on ours — we never see it and never store it.',
+          'We share your name, email address, order reference and payment amount with Stitch Express to process your payment. You enter card details on Stitch’s secure page; ALSOO. does not receive or store them. For delivery, Bob Go and the courier receive the contact and delivery details needed to fulfil your order. Our email and hosting providers support site operations, including our order database and form submissions.',
         ],
       },
       {
         heading: 'Cookies',
         body: [
-          'Your bag and your delivery details are kept in your own browser\'s local storage, not on our servers, so they survive a trip to the payment gateway and back. You can clear them at any time by clearing site data. Beyond that the site uses only anonymous analytics so we can tell which pages are useful. No advertising trackers.',
+          'Your browser stores a copy of your bag, delivery form and checkout reference so you can return from the payment page without starting over. You can clear this by clearing site data. When you start checkout, we also save the order and delivery details on our servers so we can confirm and fulfil the order. We do not use advertising trackers.',
         ],
       },
       {
@@ -180,7 +180,7 @@ export const policies: Record<string, Policy> = {
       {
         heading: 'Orders and pricing',
         body: [
-          'Orders are placed on this site and paid for through Payfast, who handle the card details — we never see or store them. Product prices are shown in South African Rand, and delivery is a flat R120.00 per order, added at checkout before you pay. Your order is only accepted once we have confirmation of payment from the gateway. If a product turns out to be mispriced or out of stock after you have ordered, we will contact you and either correct it with your agreement or refund you in full.',
+          'Orders are placed on this site and paid for through Stitch Express. Card details are entered on Stitch’s secure page; ALSOO. does not receive or store them. Product prices are shown in South African Rand, and delivery is a flat R120.00 per order, added at checkout before you pay. Your order is only accepted once we have confirmation of payment from the gateway. If a product turns out to be mispriced or out of stock after you have ordered, we will contact you and either correct it with your agreement or refund you in full.',
         ],
       },
       {
